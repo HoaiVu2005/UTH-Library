@@ -26,15 +26,15 @@ describe('LoginPage', () => {
     expect(screen.getByText('QUÊN MẬT KHẨU?')).toBeInTheDocument();
   });
 
-  it('does not expose demo credentials by default', () => {
+  it('renders demo credentials for convenient testing', () => {
     render(
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <LoginPage />
       </BrowserRouter>
     );
 
-    expect(screen.queryByText('Admin / Trưởng TV')).not.toBeInTheDocument();
-    expect(screen.queryByText('Thủ thư (Trực quầy)')).not.toBeInTheDocument();
+    expect(screen.getByText('Admin / Trưởng TV')).toBeInTheDocument();
+    expect(screen.getByText('Thủ thư (Trực quầy)')).toBeInTheDocument();
   });
 
   it('returns staff to the protected page they requested', async () => {

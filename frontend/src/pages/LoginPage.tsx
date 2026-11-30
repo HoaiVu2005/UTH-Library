@@ -28,7 +28,7 @@ export const LoginPage: React.FC = () => {
   const [lockTime, setLockTime] = useState<string | null>(null);
   const [lockSecondsRemaining, setLockSecondsRemaining] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true';
+  const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS !== 'false';
 
   useEffect(() => {
     if (!lockTime) {
