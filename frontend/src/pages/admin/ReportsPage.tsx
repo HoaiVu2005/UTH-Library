@@ -925,12 +925,20 @@ export const ReportsPage: React.FC = () => {
               className={cn(
                 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                 activeTab === 'overdue'
-                  ? 'bg-rose-600 text-white shadow-2xs font-bold'
-                  : 'text-rose-600 hover:text-rose-700 hover:bg-rose-50/80'
+                  ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
               )}
             >
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>Sách quá hạn ({overdueList.length})</span>
+              <span>Sách quá hạn</span>
+              <span
+                className={cn(
+                  'px-1.5 py-0.2 rounded-full text-[10px] font-bold ml-0.5',
+                  activeTab === 'overdue' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                )}
+              >
+                {overdueList.length}
+              </span>
             </button>
 
             <button
@@ -939,8 +947,8 @@ export const ReportsPage: React.FC = () => {
               className={cn(
                 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                 activeTab === 'inventory'
-                  ? 'bg-blue-600 text-white shadow-2xs font-bold'
-                  : 'text-blue-700 hover:text-blue-800 hover:bg-blue-50/80'
+                  ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
               )}
             >
               <Package className="w-3.5 h-3.5" />

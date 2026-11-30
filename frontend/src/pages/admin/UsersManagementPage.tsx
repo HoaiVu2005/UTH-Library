@@ -919,100 +919,57 @@ export const UsersManagementPage: React.FC = () => {
 
 
 
-        <div className="flex flex-wrap items-center gap-2">
-
+        <div className="flex flex-wrap items-center gap-2 justify-start sm:justify-end shrink-0">
           {/* Nhập danh sách SV từ Phòng Đào tạo (Admin only) */}
-
           {isAdmin && (
-
             <button
-
+              type="button"
               onClick={() => setIsImportRosterModalOpen(true)}
-
-              className="inline-flex items-center justify-center text-xs font-semibold h-9 px-3.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 transition-all bg-white shadow-2xs shrink-0"
-
-              title="Import file CSV danh sách sinh viên trường UTH từ Phòng Đào tạo"
-
+              className="inline-flex items-center justify-center text-xs font-medium h-9 px-3.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50 transition-all bg-white shadow-2xs shrink-0 cursor-pointer"
+              title="Import file danh sách sinh viên trường UTH từ Excel/CSV"
             >
-
               <FileSpreadsheet className="w-4 h-4 mr-1.5 text-emerald-600" />
-
-              <span>Nhập danh sách SV từ Excel</span>
-
+              <span>Nhập Excel</span>
             </button>
-
           )}
-
-
 
           {/* Quét khóa tự động theo ngưỡng (Admin only) */}
-
           {isAdmin && (
-
             <button
-
+              type="button"
               onClick={handleAutoSuspendCheck}
-
               disabled={isScanningSuspensions}
-
-              className="inline-flex items-center justify-center text-xs font-semibold h-9 px-3.5 rounded-xl border border-amber-300 text-amber-700 hover:bg-amber-50/70 transition-all bg-white shadow-2xs shrink-0 disabled:opacity-50"
-
+              className="inline-flex items-center justify-center text-xs font-medium h-9 px-3.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50 transition-all bg-white shadow-2xs shrink-0 disabled:opacity-50 cursor-pointer"
               title="Quét bạn đọc có sách quá hạn > 7 ngày hoặc nợ phạt > 50.000đ để tự động khóa thẻ"
-
             >
-
-              <ShieldAlert className={cn("w-4 h-4 mr-1.5 text-amber-600", isScanningSuspensions && "animate-spin")} />
-
+              <ShieldAlert className={cn("w-4 h-4 mr-1.5 text-slate-500", isScanningSuspensions && "animate-spin text-amber-600")} />
               <span>{isScanningSuspensions ? 'Đang quét...' : 'Quét khóa tự động'}</span>
-
             </button>
-
           )}
-
-
-
-          {/* Cấp thẻ SV qua tra cứu MSSV 1-Click (Chức năng cốt lõi tại quầy) */}
-
-          <button
-
-            onClick={() => setIsIssueCardModalOpen(true)}
-
-            className="inline-flex items-center justify-center text-xs font-bold h-9 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white transition-all shadow-xs shrink-0"
-
-            title="Tra cứu MSSV đối soát hệ thống Đào tạo UTH và cấp thẻ mượn sách 1-click"
-
-          >
-
-            <GraduationCap className="w-4 h-4 mr-1.5 text-white" />
-
-            <span>Cấp thẻ qua MSSV</span>
-
-          </button>
-
-
 
           {/* Thêm bạn đọc thủ công (Admin only) */}
-
           {isAdmin && (
-
             <button
-
+              type="button"
               onClick={() => setIsCreateModalOpen(true)}
-
-              className="inline-flex items-center justify-center text-xs font-semibold h-9 px-3.5 rounded-xl border border-brand text-brand hover:bg-teal-50/70 transition-all bg-white shadow-2xs shrink-0"
-
+              className="inline-flex items-center justify-center text-xs font-medium h-9 px-3.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50 transition-all bg-white shadow-2xs shrink-0 cursor-pointer"
               title="Tạo thủ công cho giảng viên, cán bộ hoặc trường hợp đặc biệt"
-
             >
-
-              <Plus className="w-4 h-4 mr-1 text-brand" />
-
+              <Plus className="w-4 h-4 mr-1 text-slate-500" />
               <span>Thêm thủ công</span>
-
             </button>
-
           )}
 
+          {/* Cấp thẻ SV qua tra cứu MSSV 1-Click (Chức năng cốt lõi tại quầy) */}
+          <button
+            type="button"
+            onClick={() => setIsIssueCardModalOpen(true)}
+            className="inline-flex items-center justify-center text-xs font-bold h-9 px-4 rounded-xl bg-[#008B8B] hover:bg-[#006F70] text-white transition-all shadow-xs shrink-0 cursor-pointer active:scale-[0.98]"
+            title="Tra cứu MSSV đối soát hệ thống Đào tạo UTH và cấp thẻ mượn sách 1-click"
+          >
+            <GraduationCap className="w-4 h-4 mr-1.5 text-white" />
+            <span>Cấp thẻ qua MSSV</span>
+          </button>
         </div>
 
       </div>
@@ -1068,34 +1025,22 @@ export const UsersManagementPage: React.FC = () => {
               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
           )}
         >
-          <GraduationCap className="h-4 w-4 text-brand" />
+          <GraduationCap className={cn("h-4 w-4", mainTab === 'roster' ? "text-brand" : "text-gray-400")} />
           <span>Kho Dữ liệu Sinh viên</span>
         </button>
 
         <button
-
           type="button"
-
           onClick={() => setMainTab('transactions')}
-
           className={cn(
-
             'flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-semibold transition-all cursor-pointer',
-
             mainTab === 'transactions'
-
               ? 'border-brand text-brand font-bold'
-
               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-
           )}
-
         >
-
-          <Receipt className="h-4 w-4 text-orange-500" />
-
+          <Receipt className={cn("h-4 w-4", mainTab === 'transactions' ? "text-brand" : "text-gray-400")} />
           <span>Sổ Thu Phí & Đối Soát Biên Lai</span>
-
         </button>
 
       </div>

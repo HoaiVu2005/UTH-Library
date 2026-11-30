@@ -377,10 +377,10 @@ export const StudentRosterTab: React.FC<StudentRosterTabProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={onOpenImportModal}
-                className="h-9 px-3.5 text-xs font-semibold rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 bg-white"
+                className="h-9 px-3.5 text-xs font-medium rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 bg-white"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
-                Nhập danh sách SV (Excel)
+                Nhập Excel
               </Button>
             )}
 
