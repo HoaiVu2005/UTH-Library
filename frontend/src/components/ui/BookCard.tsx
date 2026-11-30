@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Book as BookIcon, ChevronRight } from 'lucide-react';
 import { Badge } from './Badge';
+import { getMediaUrl } from '@/lib/media';
 
 export interface BookCardItem {
   id: number;
@@ -36,9 +37,9 @@ export const BookCard: React.FC<BookCardProps> = ({ book, className = '' }) => {
       <Link to={`/books/${book.id}`} className="block">
         {/* Cover image or placeholder */}
         <div className="h-48 bg-slate-100 relative overflow-hidden flex items-center justify-center border-b border-border">
-          {book.cover_image && (
+          {getMediaUrl(book.cover_image) && (
             <img
-              src={book.cover_image}
+              src={getMediaUrl(book.cover_image)}
               alt=""
               referrerPolicy="no-referrer"
               onError={(e) => {
@@ -47,7 +48,7 @@ export const BookCard: React.FC<BookCardProps> = ({ book, className = '' }) => {
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           )}
-          <div className={`flex flex-col items-center justify-center text-textSecondary p-4 text-center ${book.cover_image ? 'absolute inset-0 -z-10' : ''}`}>
+          <div className={`flex flex-col items-center justify-center text-textSecondary p-4 text-center ${getMediaUrl(book.cover_image) ? 'absolute inset-0 -z-10' : ''}`}>
             <BookIcon className="w-12 h-12 text-primary/40 mb-2" />
             <span className="text-[10px] font-bold tracking-widest text-primary-dark uppercase">
               UTH LIBRARY
@@ -134,9 +135,9 @@ export const BookHorizontalCard: React.FC<BookCardProps> = ({ book, className = 
           to={`/books/${book.id}`}
           className="w-18 h-24 rounded-xl bg-teal-50/70 border border-teal-100 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs hover:opacity-90 transition-opacity relative"
         >
-          {book.cover_image && (
+          {getMediaUrl(book.cover_image) && (
             <img
-              src={book.cover_image}
+              src={getMediaUrl(book.cover_image)}
               alt=""
               referrerPolicy="no-referrer"
               onError={(e) => {
@@ -145,7 +146,7 @@ export const BookHorizontalCard: React.FC<BookCardProps> = ({ book, className = 
               className="w-full h-full object-cover"
             />
           )}
-          <div className={`flex flex-col items-center justify-center p-1 text-center ${book.cover_image ? 'absolute inset-0 -z-10' : ''}`}>
+          <div className={`flex flex-col items-center justify-center p-1 text-center ${getMediaUrl(book.cover_image) ? 'absolute inset-0 -z-10' : ''}`}>
             <BookIcon className="w-7 h-7 text-brand/50 mb-1" />
             <span className="text-[8px] font-bold tracking-wider text-brand/70 uppercase">
               UTH

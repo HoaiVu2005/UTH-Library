@@ -25,6 +25,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -497,27 +498,29 @@ export const DigitalLibraryPage: React.FC = () => {
                   to={`/digital-library/${doc.id}`}
                   className="w-20 sm:w-24 shrink-0 aspect-[3/4] rounded-xl overflow-hidden shadow-2xs border border-gray-200/80 bg-slate-50 relative group-hover:shadow transition-all block select-none"
                 >
-                  {doc.cover_image ? (
+                  {getMediaUrl(doc.cover_image) ? (
                     <img
-                      src={doc.cover_image}
+                      src={getMediaUrl(doc.cover_image)}
                       alt={doc.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                     />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-slate-50 via-teal-50/40 to-slate-100 flex flex-col items-center justify-between p-2 text-center border-l-2 border-l-[#008B8B]">
-                      <div className="w-full text-right">
-                        <span className="text-[9px] font-mono font-bold text-gray-400">{doc.year || 'UTH'}</span>
-                      </div>
-                      <div className="p-1.5 rounded-xl bg-white/90 shadow-2xs text-[#008B8B]">
-                        <BookOpen className="w-5 h-5 text-[#008B8B]" />
-                      </div>
-                      <div className="w-full">
-                        <span className="text-[8px] font-bold text-gray-600 uppercase tracking-tighter truncate block">
-                          {doc.document_type_display}
-                        </span>
-                      </div>
+                  ) : null}
+                  <div className={`w-full h-full bg-gradient-to-br from-slate-50 via-teal-50/40 to-slate-100 flex flex-col items-center justify-between p-2 text-center border-l-2 border-l-[#008B8B] ${getMediaUrl(doc.cover_image) ? 'absolute inset-0 -z-10' : ''}`}>
+                    <div className="w-full text-right">
+                      <span className="text-[9px] font-mono font-bold text-gray-400">{doc.year || 'UTH'}</span>
                     </div>
-                  )}
+                    <div className="p-1.5 rounded-xl bg-white/90 shadow-2xs text-[#008B8B]">
+                      <BookOpen className="w-5 h-5 text-[#008B8B]" />
+                    </div>
+                    <div className="w-full">
+                      <span className="text-[8px] font-bold text-gray-600 uppercase tracking-tighter truncate block">
+                        {doc.document_type_display}
+                      </span>
+                    </div>
+                  </div>
                   <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[8px] font-bold bg-[#008B8B] text-white shadow-2xs">
                     PDF
                   </span>
@@ -644,14 +647,20 @@ export const DigitalLibraryPage: React.FC = () => {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 shadow-2xs">
-                        {doc.cover_image ? (
-                          <img src={doc.cover_image} alt={doc.title} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-teal-50 text-[#008B8B]">
-                            <BookOpen className="w-4 h-4" />
-                          </div>
-                        )}
+                      <div className="w-9 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 shadow-2xs relative">
+                        {getMediaUrl(doc.cover_image) ? (
+                          <img
+                            src={getMediaUrl(doc.cover_image)}
+                            alt={doc.title}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : null}
+                        <div className={`w-full h-full flex items-center justify-center bg-teal-50 text-[#008B8B] ${getMediaUrl(doc.cover_image) ? 'absolute inset-0 -z-10' : ''}`}>
+                          <BookOpen className="w-4 h-4" />
+                        </div>
                       </div>
                       <div className="min-w-0">
                         <Link

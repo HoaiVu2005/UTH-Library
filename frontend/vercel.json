@@ -2,6 +2,14 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/media/:path*",
+      "destination": "https://uth-library.onrender.com/media/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://uth-library.onrender.com/api/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

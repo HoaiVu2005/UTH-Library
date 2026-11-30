@@ -5,6 +5,8 @@ set -o errexit
 pip install --upgrade pip
 pip install -r requirements/base.txt
 
+mkdir -p media/covers media/digital_covers media/avatars media/digital_library media/digital_resources
+
 python manage.py collectstatic --no-input
 python manage.py migrate --no-input
 

@@ -33,8 +33,9 @@ ENV/
 env/
 
 # Django media & static cache
-media/
 staticfiles/
+backend/media/digital_library/2026/
+backend/media/digital_resources/2026/
 
 # Testing & Coverage
 .pytest_cache/

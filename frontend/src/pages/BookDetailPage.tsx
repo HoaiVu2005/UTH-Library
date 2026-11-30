@@ -19,6 +19,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
+import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -323,9 +324,9 @@ export const BookDetailPage: React.FC = () => {
           {/* Cover Column */}
           <div className="md:col-span-4 flex flex-col items-center">
             <div className="w-full max-w-[240px] aspect-[3/4] bg-slate-50 rounded-xl border border-border overflow-hidden shadow-card flex items-center justify-center relative">
-              {book.cover_image ? (
+              {getMediaUrl(book.cover_image) ? (
                 <img
-                  src={book.cover_image}
+                  src={getMediaUrl(book.cover_image)}
                   alt={book.title}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
@@ -333,14 +334,13 @@ export const BookDetailPage: React.FC = () => {
                     (e.currentTarget as HTMLElement).style.display = 'none';
                   }}
                 />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-center p-4">
-                  <BookOpen className="w-16 h-16 text-primary/40 mb-2" />
-                  <span className="text-xs font-bold text-primary uppercase tracking-wider">
-                    UTH Library
-                  </span>
-                </div>
-              )}
+              ) : null}
+              <div className={`flex flex-col items-center justify-center text-center p-4 ${getMediaUrl(book.cover_image) ? 'absolute inset-0 -z-10' : ''}`}>
+                <BookOpen className="w-16 h-16 text-primary/40 mb-2" />
+                <span className="text-xs font-bold text-primary uppercase tracking-wider">
+                  UTH Library
+                </span>
+              </div>
               {book.only_reading_room && (
                 <span className="absolute top-2.5 right-2.5 bg-amber-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
                   Chỉ đọc tại chỗ

@@ -53,6 +53,7 @@ class DigitalDocumentListSerializer(serializers.ModelSerializer):
     document_type_display = serializers.CharField(source='get_document_type_display', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     access_scope_display = serializers.CharField(source='get_access_scope_display', read_only=True)
+    cover_image = serializers.SerializerMethodField()
     current_version = serializers.SerializerMethodField()
     has_access = serializers.SerializerMethodField()
     access_denial_reason = serializers.SerializerMethodField()
@@ -145,6 +146,22 @@ class DigitalDocumentListSerializer(serializers.ModelSerializer):
         user = getattr(request, 'user', None) if request else None
         has_access, _ = self._check_access(obj, user)
         return has_access
+
+    def get_cover_image(self, obj):
+        img = obj.cover_image
+        if not img:
+            return None
+        s = str(img).strip()
+        if not s or any(bad in s.lower() for bad in ['khoa ', 'viện ', 'bộ môn ', 'phòng ban', 'chuyên ngành']):
+            return None
+        if s.startswith('/media/'):
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(s)
+            import os
+            backend_url = os.getenv('BACKEND_URL', 'https://uth-library.onrender.com').rstrip('/')
+            return f"{backend_url}{s}"
+        return s
 
     def get_access_denial_reason(self, obj):
         request = self.context.get('request')

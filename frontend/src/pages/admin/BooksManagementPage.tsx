@@ -27,6 +27,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { getMediaUrl } from '@/lib/media';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -697,9 +698,9 @@ export const BooksManagementPage: React.FC = () => {
                         <div className="flex items-start gap-3">
                           {/* Book Cover Thumbnail */}
                           <div className="w-9 h-12 rounded bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs relative">
-                            {book.cover_image ? (
+                            {getMediaUrl(book.cover_image) ? (
                               <img
-                                src={book.cover_image}
+                                src={getMediaUrl(book.cover_image)}
                                 alt={book.title}
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover"
@@ -711,7 +712,7 @@ export const BooksManagementPage: React.FC = () => {
                                 }}
                               />
                             ) : null}
-                            <div className={cn("flex items-center justify-center", book.cover_image ? "hidden" : "")}>
+                            <div className={cn("flex items-center justify-center", getMediaUrl(book.cover_image) ? "hidden" : "")}>
                               <BookOpen className="w-4 h-4 text-slate-300" />
                             </div>
                           </div>
@@ -898,9 +899,9 @@ export const BooksManagementPage: React.FC = () => {
 
                   {/* Cover Preview Box */}
                   <div className="w-full h-48 bg-white border border-border rounded-lg shadow-2xs overflow-hidden flex items-center justify-center relative">
-                    {coverPreview && !coverPreview.toLowerCase().startsWith('khoa ') && !coverPreview.toLowerCase().startsWith('viện ') ? (
+                    {getMediaUrl(coverPreview) && !coverPreview?.toLowerCase().startsWith('khoa ') && !coverPreview?.toLowerCase().startsWith('viện ') ? (
                       <img
-                        src={coverPreview}
+                        src={getMediaUrl(coverPreview)}
                         alt="Ảnh bìa sách"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain bg-slate-100/50"
@@ -912,7 +913,7 @@ export const BooksManagementPage: React.FC = () => {
                         }}
                       />
                     ) : null}
-                    <div className={cn("text-center p-3 text-textSecondary/50 flex flex-col items-center justify-center", coverPreview && !coverPreview.toLowerCase().startsWith('khoa ') && !coverPreview.toLowerCase().startsWith('viện ') ? "hidden" : "")}>
+                    <div className={cn("text-center p-3 text-textSecondary/50 flex flex-col items-center justify-center", getMediaUrl(coverPreview) && !coverPreview?.toLowerCase().startsWith('khoa ') && !coverPreview?.toLowerCase().startsWith('viện ') ? "hidden" : "")}>
                       <ImageIcon className="w-8 h-8 mx-auto mb-1 text-slate-300" />
                       <span className="text-xs block font-medium">Chưa có ảnh bìa</span>
                     </div>

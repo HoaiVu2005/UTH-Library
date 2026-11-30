@@ -32,6 +32,7 @@ import {
   Bot,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -172,31 +173,37 @@ export const DigitalDocumentDetailPage: React.FC = () => {
           {/* Left Column: Academic Cover Thumbnail & DRM Box */}
           <div className="md:col-span-4 flex flex-col items-center">
             <div className="w-full max-w-[240px] aspect-[3/4] bg-gradient-to-b from-teal-50/80 to-slate-100 rounded-2xl border border-gray-200/90 overflow-hidden shadow-card flex flex-col items-center justify-between p-5 relative text-center">
-              {doc.cover_image ? (
-                <img src={doc.cover_image} alt={doc.title} className="w-full h-full object-cover rounded-xl" />
-              ) : (
-                <>
-                  <div className="space-y-1 w-full">
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008B8B] block">
-                      ĐH GIAO THÔNG VẬN TẢI TP.HCM
-                    </span>
-                    <div className="w-8 h-0.5 bg-[#ED6C02] mx-auto rounded-full" />
-                  </div>
+              {getMediaUrl(doc.cover_image) ? (
+                <img
+                  src={getMediaUrl(doc.cover_image)}
+                  alt={doc.title}
+                  className="w-full h-full object-cover rounded-xl"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : null}
+              <div className={`w-full h-full flex flex-col items-center justify-between ${getMediaUrl(doc.cover_image) ? 'absolute inset-0 -z-10 p-5' : ''}`}>
+                <div className="space-y-1 w-full">
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#008B8B] block">
+                    ĐH GIAO THÔNG VẬN TẢI TP.HCM
+                  </span>
+                  <div className="w-8 h-0.5 bg-[#ED6C02] mx-auto rounded-full" />
+                </div>
 
-                  <div className="flex flex-col items-center my-auto px-2">
-                    <div className="w-14 h-14 rounded-2xl bg-white text-brand shadow-xs flex items-center justify-center mb-3">
-                      <GraduationCap className="w-8 h-8 text-[#008B8B]" />
-                    </div>
-                    <span className="text-xs font-bold text-gray-800 line-clamp-3 leading-snug">
-                      {doc.title}
-                    </span>
+                <div className="flex flex-col items-center my-auto px-2">
+                  <div className="w-14 h-14 rounded-2xl bg-white text-brand shadow-xs flex items-center justify-center mb-3">
+                    <GraduationCap className="w-8 h-8 text-[#008B8B]" />
                   </div>
+                  <span className="text-xs font-bold text-gray-800 line-clamp-3 leading-snug">
+                    {doc.title}
+                  </span>
+                </div>
 
-                  <div className="w-full pt-2 border-t border-teal-200/60 text-[10px] font-semibold text-gray-500 truncate">
-                    {doc.author_names || 'Tài liệu học thuật UTH'}
-                  </div>
-                </>
-              )}
+                <div className="w-full pt-2 border-t border-teal-200/60 text-[10px] font-semibold text-gray-500 truncate">
+                  {doc.author_names || 'Tài liệu học thuật UTH'}
+                </div>
+              </div>
 
               <span className="absolute top-2.5 right-2.5 bg-[#008B8B] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
                 v{doc.current_version_number}

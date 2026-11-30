@@ -21,6 +21,7 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -572,9 +573,12 @@ export const CreateEditDocumentModal: React.FC<CreateEditDocumentModalProps> = (
                     {coverImagePreview ? (
                       <>
                         <img
-                          src={coverImagePreview}
+                          src={getMediaUrl(coverImagePreview)}
                           alt="Cover preview"
                           className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLElement).style.display = 'none';
+                          }}
                         />
                         <button
                           type="button"

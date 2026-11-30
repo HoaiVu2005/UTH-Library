@@ -25,6 +25,7 @@ import {
   FileCheck,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -441,12 +442,18 @@ export const AdminDigitalLibraryPage: React.FC = () => {
                       {/* Document info */}
                       <TableCell className="max-w-sm">
                         <div className="flex items-start gap-3">
-                          <div className="w-9 h-12 rounded-lg bg-teal-50 border border-teal-100 text-brand flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
-                            {doc.cover_image ? (
-                              <img src={doc.cover_image} alt={doc.title} className="w-full h-full object-cover" />
-                            ) : (
-                              <FileText className="w-5 h-5 text-brand" />
-                            )}
+                          <div className="w-9 h-12 rounded-lg bg-teal-50 border border-teal-100 text-brand flex items-center justify-center shrink-0 shadow-2xs overflow-hidden relative">
+                            {getMediaUrl(doc.cover_image) ? (
+                              <img
+                                src={getMediaUrl(doc.cover_image)}
+                                alt={doc.title}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : null}
+                            <FileText className="w-5 h-5 text-brand absolute -z-10" />
                           </div>
                           <div className="space-y-1 min-w-0">
                             <p className="font-bold text-xs text-gray-800 group-hover:text-brand transition-colors line-clamp-2 leading-snug">

@@ -126,6 +126,13 @@ class BookListSerializer(serializers.ModelSerializer):
         s = str(img).strip()
         if any(bad in s.lower() for bad in ['khoa ', 'viện ', 'bộ môn ', 'phòng ban', 'chuyên ngành']):
             return None
+        if s.startswith('/media/'):
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(s)
+            import os
+            backend_url = os.getenv('BACKEND_URL', 'https://uth-library.onrender.com').rstrip('/')
+            return f"{backend_url}{s}"
         return s
 
 class DigitalResourceSerializer(serializers.ModelSerializer):
@@ -284,6 +291,13 @@ class BookDetailSerializer(serializers.ModelSerializer):
         s = str(img).strip()
         if any(bad in s.lower() for bad in ['khoa ', 'viện ', 'bộ môn ', 'phòng ban', 'chuyên ngành']):
             return None
+        if s.startswith('/media/'):
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(s)
+            import os
+            backend_url = os.getenv('BACKEND_URL', 'https://uth-library.onrender.com').rstrip('/')
+            return f"{backend_url}{s}"
         return s
 
     def get_user_reservation(self, obj):
