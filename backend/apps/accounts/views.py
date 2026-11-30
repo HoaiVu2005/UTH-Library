@@ -7,6 +7,8 @@ from django.conf import settings
 from django.utils import timezone
 from django.http import HttpResponse
 from django.contrib.auth.password_validation import validate_password
+from django.core.mail import send_mail
+from django.db.models import Q
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -158,13 +160,9 @@ class ForgotPasswordView(APIView):
         identity = serializer.validated_data['email_or_username']
 
         user = User.objects.filter(
+            Q(email__iexact=identity) | Q(username__iexact=identity),
             deleted_at__isnull=True,
-            is_active=True
-        ).filter(
-            models_Q := (
-                User.objects.filter(email__iexact=identity) |
-                User.objects.filter(username__iexact=identity)
-            )
+            is_active=True,
         ).first()
 
         if user:
@@ -175,7 +173,20 @@ class ForgotPasswordView(APIView):
                 token_hash=token_h,
                 expires_at=timezone.now() + timedelta(hours=1)
             )
-            # In a production environment, send email here.
+            reset_url = f'{settings.FRONTEND_URL}/reset-password?token={raw_token}'
+            send_mail(
+                subject='Đặt lại mật khẩu Thư viện UTH',
+                message=(
+                    f'Xin chào {user.full_name},\n\n'
+                    'Hệ thống nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. '
+                    'Liên kết dưới đây có hiệu lực trong 60 phút và chỉ dùng được một lần:\n\n'
+                    f'{reset_url}\n\n'
+                    'Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email.'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=True,
+            )
 
         # Consistent message to prevent user enumeration
         return Response({

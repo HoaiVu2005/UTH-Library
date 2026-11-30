@@ -4,6 +4,7 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from .models import User
 
 class JWTAuthentication(BaseAuthentication):
@@ -54,3 +55,17 @@ class JWTAuthentication(BaseAuthentication):
                 raise AuthenticationFailed('Mật khẩu đã được thay đổi. Vui lòng đăng nhập lại.', code='AUTH_TOKEN_INVALID')
 
         return (user, token)
+
+
+class JWTAuthenticationScheme(OpenApiAuthenticationExtension):
+    """Expose the custom bearer token authenticator in generated OpenAPI docs."""
+
+    target_class = 'apps.accounts.authentication.JWTAuthentication'
+    name = 'jwtAuth'
+
+    def get_security_definition(self, auto_schema):
+        return {
+            'type': 'http',
+            'scheme': 'bearer',
+            'bearerFormat': 'JWT',
+        }

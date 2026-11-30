@@ -30,10 +30,12 @@ def get_patron_context(user) -> dict:
             if is_overdue:
                 overdue_count += 1
                 diff_days = max(1, (now - l.due_at).days)
+                days_remaining = -diff_days
                 fine = diff_days * 2000
                 status_str = f"ĐÃ QUÁ HẠN {diff_days} ngày (Phí phạt tạm tính: {fine:,} VNĐ)"
             else:
                 remaining_days = max(0, (l.due_at - now).days)
+                days_remaining = remaining_days
                 status_str = f"Còn {remaining_days} ngày (Hạn trả: {l.due_at.strftime('%d/%m/%Y')})"
 
             loans_info.append({
@@ -42,6 +44,7 @@ def get_patron_context(user) -> dict:
                 "borrowed_at": l.borrowed_at.strftime("%d/%m/%Y") if l.borrowed_at else "",
                 "due_at": l.due_at.strftime("%d/%m/%Y"),
                 "status_str": status_str,
+                "days_remaining": days_remaining,
                 "is_overdue": is_overdue,
                 "renew_count": getattr(l, 'renewal_count', 0),
                 "can_renew": getattr(l, 'renewal_count', 0) < 1 and not is_overdue,
@@ -71,6 +74,10 @@ def get_patron_context(user) -> dict:
             "role_label": role_label,
             "department": getattr(user, 'department', '') or "Đại học Giao thông Vận tải TP.HCM",
             "is_locked": getattr(user, 'is_locked', False),
+            "lock_reason": getattr(user, 'lock_reason', '') or '',
+            "lock_reason_label": user.get_lock_reason_display() if getattr(user, 'lock_reason', None) else '',
+            "locked_until": user.locked_until.isoformat() if getattr(user, 'locked_until', None) else None,
+            "locked_until_display": timezone.localtime(user.locked_until).strftime('%d/%m/%Y %H:%M') if getattr(user, 'locked_until', None) else None,
             "active_loans": loans_info,
             "active_loans_count": len(loans_info),
             "overdue_count": overdue_count,

@@ -74,7 +74,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
   useEffect(() => {
     let isCurrent = true;
     api
-      .get<{ data: { bank_info?: Record<string, string> } }>('/system-config')
+      .get<{ data: { bank_info?: Record<string, string> } }>('/system/config/public')
       .then((res) => {
         const info = res.data?.data?.bank_info;
         if (info && (info.account_number || info.accountNumber) && isCurrent) {
@@ -243,19 +243,19 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
     <>
       <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen z-[99999] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-150">
         <div
-          className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 my-auto"
+          className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 my-auto"
           onClick={(e) => e.stopPropagation()}
         >
         {/* =========================================================
             HEADER - Clean University Portal Style
             ========================================================= */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+        <div className="px-5 py-4 sm:px-7 sm:py-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center space-x-2.5">
             <div className="w-8 h-8 rounded-lg bg-teal-50 text-[#008B8B] flex items-center justify-center shrink-0">
               <Receipt className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm sm:text-base text-slate-900 leading-tight">
+              <h3 className="font-semibold text-sm sm:text-lg text-slate-900 leading-tight">
                 {isPaidSuccess ? 'Biên lai xác nhận thanh toán' : 'Chuyển khoản nộp phạt trực tuyến'}
               </h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -355,13 +355,13 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className="p-5 sm:p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-start">
+          <div className="p-5 sm:p-7">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-7 items-start">
               {/* =========================================
                   Left Column: Clean Minimal QR Card
                   ========================================= */}
               <div className="sm:col-span-5 flex flex-col items-center">
-                <div className="w-full rounded-xl bg-slate-50/70 border border-slate-200/80 p-3.5 flex flex-col items-center shadow-2xs">
+                <div className="w-full rounded-xl bg-slate-50/70 border border-slate-200/80 p-3.5 sm:p-4 flex flex-col items-center shadow-2xs">
                   {/* Bank Header Label */}
                   <div className="w-full flex items-center justify-between text-xs text-slate-600 font-medium pb-2 mb-2.5 border-b border-slate-200/60">
                     <span className="flex items-center gap-1 font-semibold text-slate-800">
@@ -374,7 +374,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
                   </div>
 
                   {/* QR Box */}
-                  <div className="w-[170px] h-[170px] bg-white rounded-lg p-1.5 border border-slate-200 flex items-center justify-center">
+                  <div className="w-[170px] h-[170px] sm:w-[210px] sm:h-[210px] bg-white rounded-lg p-1.5 border border-slate-200 flex items-center justify-center">
                     {!imageError ? (
                       <img
                         ref={qrImageRef}

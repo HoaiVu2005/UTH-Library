@@ -1,14 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { BrowserRouter } from 'react-router-dom';
-import { LoginPage } from './LoginPage';
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { formatLockCountdown, getLockSecondsRemaining, LoginPage } from './LoginPage';
+
+const { loginMock } = vi.hoisted(() => ({ loginMock: vi.fn() }));
 
 vi.mock('@/features/auth/AuthContext', () => ({
-  useAuth: () => ({ login: vi.fn() }),
+  useAuth: () => ({ login: loginMock }),
 }));
 
 describe('LoginPage', () => {
+  beforeEach(() => loginMock.mockReset());
   it('renders login form inputs, submit button, and forgot password link', () => {
     render(
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -23,21 +26,43 @@ describe('LoginPage', () => {
     expect(screen.getByText('QUÊN MẬT KHẨU?')).toBeInTheDocument();
   });
 
-  it('fills inputs when fast fill demo buttons are clicked', () => {
+  it('does not expose demo credentials by default', () => {
     render(
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <LoginPage />
       </BrowserRouter>
     );
 
-    const adminBtn = screen.getByText('Admin / Trưởng TV');
-    fireEvent.click(adminBtn);
+    expect(screen.queryByText('Admin / Trưởng TV')).not.toBeInTheDocument();
+    expect(screen.queryByText('Thủ thư (Trực quầy)')).not.toBeInTheDocument();
+  });
 
-    const identityInput = screen.getByPlaceholderText(/Tài khoản đăng nhập/i) as HTMLInputElement;
-    expect(identityInput.value).toBe('admin');
+  it('returns staff to the protected page they requested', async () => {
+    loginMock.mockResolvedValue({ role: 'admin' });
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: '/login', state: { from: { pathname: '/admin/books' } } }]}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/books" element={<h1>Quản lý sách</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
 
-    const librarianBtn = screen.getByText('Thủ thư (Trực quầy)');
-    fireEvent.click(librarianBtn);
-    expect(identityInput.value).toBe('thuthu');
+    fireEvent.change(screen.getByPlaceholderText(/Tài khoản đăng nhập/i), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText(/Mật khẩu/i), { target: { value: 'MatKhau123' } });
+    fireEvent.click(screen.getByRole('button', { name: /ĐĂNG NHẬP/i }));
+
+    expect(await screen.findByRole('heading', { name: 'Quản lý sách' })).toBeInTheDocument();
+  });
+
+  it('calculates the login-lock countdown from the current time', () => {
+    const lockedUntil = '2026-11-30T03:56:00.000Z';
+
+    expect(formatLockCountdown(getLockSecondsRemaining(lockedUntil, Date.parse('2026-11-30T03:41:00.000Z')))).toBe('15:00');
+    expect(formatLockCountdown(getLockSecondsRemaining(lockedUntil, Date.parse('2026-11-30T03:41:01.000Z')))).toBe('14:59');
+    expect(getLockSecondsRemaining(lockedUntil, Date.parse('2026-11-30T03:57:00.000Z'))).toBe(0);
   });
 });

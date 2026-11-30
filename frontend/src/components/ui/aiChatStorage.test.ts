@@ -5,6 +5,7 @@ import {
   getChatStorageKey,
   markFreshChatOnLogin,
   prepareSessionsForStorage,
+  resolveChatSessionReload,
 } from './aiChatStorage';
 
 function createMemoryStorage(): Storage {
@@ -48,6 +49,22 @@ describe('fresh chat after login', () => {
     expect(consumeFreshChatOnLogin(librarian, storage)).toBe(false);
     expect(consumeFreshChatOnLogin(student, storage)).toBe(true);
     expect(consumeFreshChatOnLogin(student, storage)).toBe(false);
+  });
+
+  it('reloads a fresh session when the same account key becomes active again', () => {
+    const storage = createMemoryStorage();
+    const student = { id: 12, role: 'student' };
+    const key = getChatStorageKey(student);
+    markFreshChatOnLogin(student, storage);
+
+    expect(resolveChatSessionReload(key, key, student, storage)).toEqual({
+      shouldReload: true,
+      shouldStartFresh: true,
+    });
+    expect(resolveChatSessionReload(key, key, student, storage)).toEqual({
+      shouldReload: false,
+      shouldStartFresh: false,
+    });
   });
 });
 

@@ -16,6 +16,9 @@ CANONICAL_INTENT_MESSAGES = {
     'overdue_policy': 'nếu quá hạn trả sách thì sao',
     'reservation_status': 'sách tôi đặt trước đến đâu',
     'fine_status': 'tiền phạt của tôi',
+    'due_soon_status': 'sách đang mượn sắp đến hạn',
+    'admin_locked_users': 'danh sách bạn đọc bị khóa thẻ',
+    'admin_overdue_users': 'danh sách bạn đọc mượn quá hạn',
 }
 
 

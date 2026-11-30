@@ -1,9 +1,11 @@
 import React, { lazy, useEffect } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useRouteError } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useRouteError } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { UnauthorizedState } from '@/components/ui/UnauthorizedState';
 import { LoginPage } from '@/pages/LoginPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
 const RouteErrorFallback: React.FC = () => {
@@ -130,6 +132,7 @@ const AdminDigitalLibraryPage = lazyWithRetry(() => import('@/pages/admin/digita
 // Guard for authenticated users
 export const ProtectedRoute: React.FC<{ allowedRoles?: string[] }> = ({ allowedRoles }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -140,7 +143,7 @@ export const ProtectedRoute: React.FC<{ allowedRoles?: string[] }> = ({ allowedR
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
@@ -162,6 +165,16 @@ export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
     errorElement: <RouteErrorFallback />,
   },
   {

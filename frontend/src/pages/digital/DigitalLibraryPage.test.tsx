@@ -55,7 +55,7 @@ vi.mock('@/lib/api', () => ({
 describe('DigitalLibraryPage', () => {
   it('renders the Digital Library header and search input', async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <DigitalLibraryPage />
       </MemoryRouter>
     );

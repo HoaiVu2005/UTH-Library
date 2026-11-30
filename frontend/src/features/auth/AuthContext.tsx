@@ -1,10 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-<<<<<<< HEAD
 import { api, setAccessToken, getAccessToken, setRefreshToken, getRefreshToken } from '@/lib/api';
 import { markFreshChatOnLogin } from '@/components/ui/aiChatStorage';
-=======
-import { api, setAccessToken, getAccessToken, setRefreshToken } from '@/lib/api';
->>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
 
 export interface UserSummary {
   id: number;
@@ -20,6 +16,8 @@ export interface UserSummary {
   address?: string;
   card_expiry?: string;
   is_locked: boolean;
+  lock_reason?: string;
+  lock_reason_label?: string;
   locked_until?: string;
   is_card_valid: boolean;
   is_currently_locked: boolean;
@@ -179,6 +177,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       password: pwd,
     });
     const { access_token, refresh_token, user: loggedUser } = res.data.data;
+    if (typeof window !== 'undefined') {
+      markFreshChatOnLogin(loggedUser);
+    }
     setAccessToken(access_token);
     if (refresh_token) {
       setRefreshToken(refresh_token);
@@ -187,7 +188,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (typeof window !== 'undefined') {
       localStorage.setItem('uth_has_session', 'true');
       localStorage.setItem('uth_user', JSON.stringify(loggedUser));
-      markFreshChatOnLogin(loggedUser);
     }
     return loggedUser;
   };

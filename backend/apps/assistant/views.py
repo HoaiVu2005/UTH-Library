@@ -20,6 +20,7 @@ from apps.assistant.AI import (
     remember_explicit_user_facts,
     resolve_intent_message,
     get_fine_workflow_action,
+    get_admin_support_workflow_action,
     get_overdue_policy_workflow_action,
     get_patron_support_workflow_action,
     get_reservation_workflow_action,
@@ -59,7 +60,7 @@ class AIChatView(APIView):
 
         if is_admin:
             admin_stats = get_admin_library_statistics()
-            if admin_stats and any(k in message.lower() for k in ["quá hạn", "sinh viên", "danh sách", "chưa trả"]):
+            if admin_stats and any(k in message.lower() for k in ["quá hạn", "chưa trả"]):
                 overdue_students = admin_stats.get('overdue_students', [])
 
             # Xác định tab thống kê tương ứng cho Thủ thư
@@ -89,11 +90,16 @@ class AIChatView(APIView):
         trusted_role = current_user.role if current_user else user_role
         routed_message = resolve_intent_message(message, role=trusted_role)
 
-        workflow = get_fine_workflow_action(
-            routed_message,
-            is_admin=is_admin,
-            patron_context=patron_context,
+        workflow = (
+            get_admin_support_workflow_action(routed_message, admin_stats=admin_stats)
+            if is_admin else None
         )
+        if not workflow:
+            workflow = get_fine_workflow_action(
+                routed_message,
+                is_admin=is_admin,
+                patron_context=patron_context,
+            )
         if not workflow:
             workflow = get_overdue_policy_workflow_action(
                 routed_message,
@@ -107,19 +113,11 @@ class AIChatView(APIView):
 
         # 2. Tìm sách liên quan trong kho Thư viện UTH
         # Chỉ đề xuất sách khi người dùng thực sự có nhu cầu tra cứu, mượn sách hoặc hỏi tài liệu học tập
-<<<<<<< HEAD
-        chat_mode = classify_chat_mode(routed_message, is_admin=is_admin)
+        chat_mode = classify_chat_mode(routed_message, is_admin=is_admin, history=history)
         patron_dept = patron_context.get('department', '') if patron_context else ''
         relevant_books = (
             query_relevant_books(message, patron_dept=patron_dept, limit=4, history=history)
             if is_book_query_intent(routed_message, history=history) and not workflow and chat_mode not in ('conversation', 'campus_life')
-=======
-        chat_mode = classify_chat_mode(message, is_admin=is_admin, history=history)
-        patron_dept = patron_context.get('department', '') if patron_context else ''
-        relevant_books = (
-            query_relevant_books(message, patron_dept=patron_dept, limit=4, history=history)
-            if is_book_query_intent(message, history=history) and not workflow and chat_mode != 'campus_life'
->>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
             else []
         )
 

@@ -1,7 +1,25 @@
 from rest_framework import serializers
+from django.conf import settings
+from pathlib import Path
 from .models import User, StudentRoster, StudentStatus, PaymentTransaction, PaymentMethod, TransactionStatus, TransactionType
 
 def resolve_user_avatar(instance, raw_avatar):
+    def existing_avatar(value):
+        if not value:
+            return None
+        candidate = str(value).strip()
+        if candidate.startswith('/media/'):
+            relative_path = candidate.removeprefix('/media/').replace('/', Path('/').anchor or '/')
+            media_root = Path(settings.MEDIA_ROOT).resolve()
+            file_path = (media_root / relative_path).resolve()
+            try:
+                file_path.relative_to(media_root)
+            except ValueError:
+                return None
+            return candidate if file_path.is_file() else None
+        return candidate
+
+    raw_avatar = existing_avatar(raw_avatar)
     is_valid = False
     if raw_avatar:
         v = str(raw_avatar).strip().lower()
@@ -13,14 +31,14 @@ def resolve_user_avatar(instance, raw_avatar):
     if not is_valid:
         roster = getattr(instance, 'roster_entry', None)
         if roster and roster.avatar:
-            return roster.avatar
+            return existing_avatar(roster.avatar)
         from apps.accounts.models import StudentRoster
         from django.db.models import Q
         r = StudentRoster.objects.filter(
             Q(student_code__iexact=instance.card_code) | Q(student_code__iexact=instance.username)
         ).first()
         if r and r.avatar:
-            return r.avatar
+            return existing_avatar(r.avatar)
     return raw_avatar
 
 
@@ -31,13 +49,14 @@ class LoginSerializer(serializers.Serializer):
 class UserSummarySerializer(serializers.ModelSerializer):
     is_card_valid = serializers.BooleanField(read_only=True)
     is_currently_locked = serializers.BooleanField(read_only=True)
+    lock_reason_label = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'full_name', 'email', 'phone', 'avatar',
             'role', 'card_code', 'department', 'card_expiry',
-            'is_locked', 'locked_until', 'is_card_valid', 'is_currently_locked',
+            'is_locked', 'lock_reason', 'lock_reason_label', 'locked_until', 'is_card_valid', 'is_currently_locked',
             'borrow_override_until',
             'has_active_borrow_override', 'must_change_password',
         ]
@@ -48,23 +67,27 @@ class UserSummarySerializer(serializers.ModelSerializer):
         ret['avatar'] = resolve_user_avatar(instance, ret.get('avatar'))
         return ret
 
+    def get_lock_reason_label(self, instance):
+        return instance.get_lock_reason_display() if instance.lock_reason else None
+
 class UserProfileSerializer(serializers.ModelSerializer):
     is_card_valid = serializers.BooleanField(read_only=True)
     is_currently_locked = serializers.BooleanField(read_only=True)
+    lock_reason_label = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'full_name', 'email', 'phone', 'avatar',
             'dob', 'address', 'role', 'card_code', 'department',
-            'card_expiry', 'is_locked', 'lock_reason', 'locked_until',
+            'card_expiry', 'is_locked', 'lock_reason', 'lock_reason_label', 'locked_until',
             'is_card_valid', 'is_currently_locked',
             'borrow_override_until', 'has_active_borrow_override',
             'must_change_password', 'created_at',
         ]
         read_only_fields = [
             'id', 'username', 'role', 'card_code', 'department',
-            'card_expiry', 'is_locked', 'lock_reason', 'locked_until',
+            'card_expiry', 'is_locked', 'lock_reason', 'lock_reason_label', 'locked_until',
             'is_card_valid', 'is_currently_locked',
             'borrow_override_until', 'has_active_borrow_override',
             'must_change_password', 'created_at',
@@ -74,6 +97,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
         ret = super().to_representation(instance)
         ret['avatar'] = resolve_user_avatar(instance, ret.get('avatar'))
         return ret
+
+    def get_lock_reason_label(self, instance):
+        return instance.get_lock_reason_display() if instance.lock_reason else None
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(required=True, write_only=True)

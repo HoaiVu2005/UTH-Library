@@ -1,10 +1,12 @@
 import pytest
+from django.test import override_settings
 from rest_framework.test import APIClient
 from apps.accounts.models import User
 from apps.fines.models import Fine, FinePayment
 from apps.core.enums import FineType, FineStatus
 
 @pytest.mark.django_db
+@override_settings(SEPAY_API_KEY='test-sepay-key')
 def test_sepay_webhook_single_fine_payment():
     client = APIClient()
     
@@ -36,7 +38,8 @@ def test_sepay_webhook_single_fine_payment():
         'referenceCode': 'STB.2026.92704'
     }
     
-    response = client.post('/api/v1/fines/bank-webhook/', payload, format='json')
+    headers = {'HTTP_AUTHORIZATION': 'Apikey test-sepay-key'}
+    response = client.post('/api/v1/fines/bank-webhook/', payload, format='json', **headers)
     assert response.status_code == 200
     assert response.data.get('success') is True
     
@@ -47,13 +50,14 @@ def test_sepay_webhook_single_fine_payment():
     assert fine.payments.count() == 1
     
     # 4. Test idempotency: Resend identical transaction
-    dup_response = client.post('/api/v1/fines/bank-webhook/', payload, format='json')
+    dup_response = client.post('/api/v1/fines/bank-webhook/', payload, format='json', **headers)
     assert dup_response.status_code == 200
     assert dup_response.data.get('success') is True
     assert 'đã được xử lý trước đó' in dup_response.data.get('message', '')
     assert fine.payments.count() == 1
 
 @pytest.mark.django_db
+@override_settings(SEPAY_API_KEY='test-sepay-key')
 def test_sepay_webhook_pay_all_fines():
     client = APIClient()
     
@@ -78,7 +82,12 @@ def test_sepay_webhook_pay_all_fines():
         'referenceCode': 'STB.2026.92705'
     }
     
-    response = client.post('/api/v1/fines/bank-webhook/', payload, format='json')
+    response = client.post(
+        '/api/v1/fines/bank-webhook/',
+        payload,
+        format='json',
+        HTTP_AUTHORIZATION='Apikey test-sepay-key',
+    )
     assert response.status_code == 200
     assert response.data.get('success') is True
     

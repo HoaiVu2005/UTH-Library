@@ -4,6 +4,55 @@ from .routing import is_borrowing_guidance_query
 from .language import contains_any_phrase, normalize_vietnamese_text
 
 
+def get_admin_support_workflow_action(
+    user_message: str,
+    *,
+    admin_stats: dict | None = None,
+) -> dict | None:
+    """Return deterministic staff reports for operational library questions."""
+    message = normalize_vietnamese_text(user_message)
+    stats = admin_stats or {}
+
+    locked_markers = (
+        'danh sách bạn đọc bị khóa thẻ', 'bạn đọc đang bị khóa',
+        'tài khoản đang bị khóa', 'sinh viên bị khóa mượn',
+    )
+    if contains_any_phrase(message, locked_markers):
+        locked_users = stats.get('locked_users') or []
+        count = int(stats.get('locked_users_count') or len(locked_users))
+        if count == 0:
+            reply = 'Hiện không có bạn đọc nào bị khóa quyền mượn sách.'
+        else:
+            reply = (
+                f'Hiện có **{count} bạn đọc** đang bị khóa quyền mượn sách. '
+                'Danh sách chi tiết và lý do khóa được hiển thị trong bảng **Bạn đọc bị khóa**.'
+            )
+        return {
+            'reply': reply,
+            'action': None,
+            'suggested_tab': 'locked_users',
+        }
+
+    overdue_markers = (
+        'danh sách bạn đọc mượn quá hạn', 'bạn đọc đang quá hạn',
+        'sinh viên chưa trả sách', 'danh sách sách chưa trả',
+    )
+    if contains_any_phrase(message, overdue_markers):
+        overdue_users = stats.get('overdue_students') or []
+        count = len(overdue_users)
+        reply = (
+            f'Hiện có **{count} lượt mượn quá hạn** cần xử lý.'
+            if count else 'Hiện không có lượt mượn nào quá hạn.'
+        )
+        return {
+            'reply': reply,
+            'action': None,
+            'suggested_tab': 'overdue',
+        }
+
+    return None
+
+
 def get_patron_support_workflow_action(
     user_message: str,
     *,
@@ -11,6 +60,82 @@ def get_patron_support_workflow_action(
 ) -> dict | None:
     """Handle common patron questions that must use policy or account data."""
     message = normalize_vietnamese_text(user_message)
+
+    due_soon_markers = (
+        'sách đang mượn sắp đến hạn', 'sách sắp đến hạn',
+        'sách sắp tới hạn', 'cuốn nào gần đến hạn', 'kiểm tra hạn trả gần nhất',
+    )
+    if contains_any_phrase(message, due_soon_markers):
+        if not patron_context:
+            return {
+                'reply': 'Bạn vui lòng đăng nhập để UTHie kiểm tra các sách sắp đến hạn của tài khoản.',
+                'action': {'label': 'Đăng nhập ngay', 'path': '/login'},
+                'suggested_tab': None,
+            }
+        loans = patron_context.get('active_loans') or []
+        due_soon = sorted(
+            (
+                loan for loan in loans
+                if 0 <= int(loan.get('days_remaining', 9999)) <= 3
+            ),
+            key=lambda loan: int(loan.get('days_remaining', 9999)),
+        )
+        if not due_soon:
+            reply = 'Bạn hiện không có sách nào sẽ đến hạn trong 3 ngày tới.'
+        else:
+            lines = [f'Bạn có **{len(due_soon)} cuốn sách** sắp đến hạn trong 3 ngày tới:']
+            for index, loan in enumerate(due_soon, 1):
+                lines.append(
+                    f"{index}. **{loan.get('book_title', 'Tài liệu')}** — hạn trả "
+                    f"{loan.get('due_at', 'chưa xác định')} ({loan.get('status_str', 'sắp đến hạn')})"
+                )
+            reply = '\n'.join(lines)
+        return {
+            'reply': reply,
+            'action': {'label': 'Mở sách đang mượn', 'path': '/loans'},
+            'suggested_tab': None,
+        }
+
+    lock_reason_markers = (
+        'lý do bị khóa', 'ly do bi khoa', 'tại sao bị khóa', 'tai sao bi khoa',
+        'vì sao bị khóa', 'vi sao bi khoa', 'sao tài khoản bị khóa',
+        'khóa đến bao giờ', 'khoa den bao gio', 'tại sao khóa thẻ', 'vì sao khóa thẻ',
+    )
+    if contains_any_phrase(message, lock_reason_markers):
+        if not patron_context:
+            return {
+                'reply': 'Bạn vui lòng đăng nhập để UTHie kiểm tra chính xác lý do khóa quyền mượn của tài khoản.',
+                'action': {'label': 'Đăng nhập ngay', 'path': '/login'},
+                'suggested_tab': None,
+            }
+        if not patron_context.get('is_locked'):
+            return {
+                'reply': 'Tài khoản của bạn hiện không bị khóa quyền mượn sách.',
+                'action': None,
+                'suggested_tab': None,
+            }
+
+        reason = patron_context.get('lock_reason') or ''
+        reason_label = patron_context.get('lock_reason_label') or 'Chưa ghi nhận lý do cụ thể'
+        deadline = patron_context.get('locked_until_display')
+        action = None
+        guidance = 'Vui lòng liên hệ Quầy lưu thông để được kiểm tra và hỗ trợ.'
+        if reason == 'no_show_threshold':
+            action = {'label': 'Xem yêu cầu đặt trước', 'path': '/reservations'}
+            guidance = 'Đây là khóa quyền mượn do vi phạm nhận sách, không phải do công nợ.'
+        elif reason == 'overdue_threshold':
+            action = {'label': 'Xem sách đang mượn', 'path': '/loans'}
+            guidance = 'Bạn cần hoàn trả các sách quá hạn để hệ thống kiểm tra lại quyền mượn.'
+        elif reason in ('unpaid_fine_threshold', 'unpaid_lost_fine'):
+            action = {'label': 'Xem khoản phạt', 'path': '/fines'}
+            guidance = 'Bạn cần xử lý khoản phạt hoặc bồi thường còn tồn đọng.'
+
+        deadline_text = f' Thời hạn khóa đến **{deadline}**.' if deadline else ''
+        return {
+            'reply': f'Lý do khóa: **{reason_label}**.{deadline_text} {guidance}',
+            'action': action,
+            'suggested_tab': None,
+        }
 
     if contains_any_phrase(message, ('gia hạn', 'kéo dài hạn mượn')):
         action = {'label': 'Mở sách đang mượn', 'path': '/loans'} if patron_context else {
@@ -207,12 +332,8 @@ def get_fine_workflow_action(
         'em có bị phạt',
         'phạt của em',
     )
-<<<<<<< HEAD
-    is_collection_request = contains_any_phrase(message, fine_collection_markers)
-    is_patron_inquiry = contains_any_phrase(message, patron_fine_inquiry_markers)
-=======
     # Nếu câu hỏi về mất sách, hỏng sách, đền bù -> Để AI Gemini phân tích quy chế và tính toán bồi thường
-    if any(k in message for k in ['mất sách', 'làm mất', 'hỏng sách', 'rách sách', 'bồi thường', 'đền bù', 'đền sách']):
+    if contains_any_phrase(message, ['mất sách', 'làm mất', 'hỏng sách', 'rách sách', 'bồi thường', 'đền bù', 'đền sách']):
         return None
 
     # Nếu hỏi về quy định, mức phạt, công thức tính tiền phạt (chứ không phải tra cứu công nợ cá nhân)
@@ -222,12 +343,11 @@ def get_fine_workflow_action(
         'quy định', 'quy dinh', 'quy chế', 'quy che', 'công thức', 'cong thuc',
         'tính sao', 'tinh sao', 'mức phạt', 'muc phat', 'tỷ lệ', 'ty le',
     )
-    if any(marker in message for marker in fine_policy_markers):
+    if contains_any_phrase(message, fine_policy_markers):
         return None
 
-    is_collection_request = any(marker in message for marker in fine_collection_markers)
-    is_patron_inquiry = any(marker in message for marker in patron_fine_inquiry_markers)
->>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
+    is_collection_request = contains_any_phrase(message, fine_collection_markers)
+    is_patron_inquiry = contains_any_phrase(message, patron_fine_inquiry_markers)
     if not is_collection_request and not is_patron_inquiry:
         return None
 
@@ -289,10 +409,25 @@ def get_reservation_workflow_action(
     relevant_books: list | None = None,
 ) -> dict | None:
     """Xử lý quy trình mượn sách / chờ nhận sách thông minh qua UTHie AI."""
-<<<<<<< HEAD
     message = normalize_vietnamese_text(user_message)
-=======
-    message = user_message.strip().lower()
+
+    # Hướng dẫn mượn là một quy trình tất định. Xử lý trước nhóm câu hỏi tư vấn
+    # để các cách viết không dấu/viết tắt như "muon sach ntn" không bị đẩy sang LLM.
+    if is_borrowing_guidance_query(user_message):
+        return {
+            'reply': (
+                'Quy trình mượn sách tại Thư viện UTH gồm **3 bước**:\n\n'
+                '1. **Tra cứu và chọn sách:** Mở Kho sách, tìm theo tên sách, tác giả hoặc môn học rồi kiểm tra tình trạng bản sao.\n'
+                '2. **Đặt sách:** Nếu còn bản khả dụng, mở đúng đầu sách và chọn mượn/đặt trước. Thư viện sẽ thông báo khi sách sẵn sàng nhận.\n'
+                '3. **Nhận sách tại quầy:** Mang Thẻ bạn đọc UTH đến Quầy lưu thông để thủ thư quét mã thẻ và mã vạch bản sao, hoàn tất lượt mượn.\n\n'
+                'UTHie sẽ chỉ tạo nút xác nhận mượn khi bạn chọn hoặc nêu rõ một đầu sách cụ thể.'
+            ),
+            'action': {
+                'label': 'Mở kho sách tra cứu',
+                'path': '/books',
+            },
+            'suggested_tab': None,
+        }
 
     # Bỏ qua nếu là câu hỏi tư vấn, xử lý tình huống cá nhân, hủy đặt, hỏi chi phí, cọc 100k hoặc hỏi quy chế để Gemini LLM giải đáp chính xác
     consultation_markers = (
@@ -325,10 +460,8 @@ def get_reservation_workflow_action(
         'để mượn sách', 'de muon sach', 'mượn sách thì', 'muon sach thi',
         'mượn sách có', 'muon sach co', 'khi mượn sách', 'khi muon sach',
     )
-    if any(marker in message for marker in consultation_markers):
+    if contains_any_phrase(message, consultation_markers):
         return None
-
->>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
     reservation_markers = (
         'đặt trước', 'dat truoc',
         'mượn sách', 'chờ nhận sách', 'chờ nhận',
@@ -363,22 +496,6 @@ def get_reservation_workflow_action(
                 'path': '/admin/reservations',
             },
             'suggested_tab': 'overview',
-        }
-
-    if is_borrowing_guidance_query(user_message):
-        return {
-            'reply': (
-                'Quy trình mượn sách tại Thư viện UTH gồm **3 bước**:\n\n'
-                '1. **Tra cứu và chọn sách:** Mở Kho sách, tìm theo tên sách, tác giả hoặc môn học rồi kiểm tra tình trạng bản sao.\n'
-                '2. **Đặt sách:** Nếu còn bản khả dụng, mở đúng đầu sách và chọn mượn/đặt trước. Thư viện sẽ thông báo khi sách sẵn sàng nhận.\n'
-                '3. **Nhận sách tại quầy:** Mang Thẻ bạn đọc UTH đến Quầy lưu thông để thủ thư quét mã thẻ và mã vạch bản sao, hoàn tất lượt mượn.\n\n'
-                'UTHie sẽ chỉ tạo nút xác nhận mượn khi bạn chọn hoặc nêu rõ một đầu sách cụ thể.'
-            ),
-            'action': {
-                'label': 'Mở kho sách tra cứu',
-                'path': '/books',
-            },
-            'suggested_tab': None,
         }
 
     if not patron_context:

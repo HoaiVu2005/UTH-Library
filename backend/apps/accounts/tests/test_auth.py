@@ -2,11 +2,13 @@ import pytest
 from datetime import timedelta
 from django.utils import timezone
 from django.core.cache import cache
+from django.core import mail
 from rest_framework.test import APIClient
-from apps.accounts.models import User, RefreshToken
+from apps.accounts.models import User, RefreshToken, PasswordResetToken
 from apps.audit.models import AuditLog
 from apps.core.enums import UserRole, LockReason
 from apps.accounts.services import create_access_token, create_refresh_token, hash_token
+from apps.accounts.serializers import resolve_user_avatar
 
 @pytest.fixture(autouse=True)
 def clear_cache():
@@ -17,6 +19,13 @@ def clear_cache():
 @pytest.fixture
 def api_client():
     return APIClient()
+
+
+@pytest.mark.django_db
+def test_missing_local_avatar_is_replaced_by_empty_fallback(student_user, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+    assert resolve_user_avatar(student_user, '/media/avatars/missing.png') is None
 
 @pytest.fixture
 def student_user(db):
@@ -77,12 +86,16 @@ def test_login_lockout_after_5_failures(api_client, student_user):
             format='json',
             REMOTE_ADDR=f'10.0.0.{i+1}'
         )
-        assert response.status_code == 401
+        expected_status = 403 if i == 4 else 401
+        assert response.status_code == expected_status
+
+    assert response.json()['code'] == 'USER_LOCKED'
+    assert 'locked_until' in response.json()
 
     student_user.refresh_from_db()
     assert student_user.failed_login_count == 5
-    assert student_user.locked_until is not None
-    assert student_user.lock_reason == LockReason.LOGIN
+    assert student_user.login_locked_until is not None
+    assert student_user.login_locked_until > timezone.now() + timedelta(minutes=14)
 
     # 6th attempt should return 403 USER_LOCKED
     response = api_client.post(
@@ -94,6 +107,42 @@ def test_login_lockout_after_5_failures(api_client, student_user):
     assert response.status_code == 403
     assert response.json()['code'] == 'USER_LOCKED'
     assert 'locked_until' in response.json()
+
+
+@pytest.mark.django_db
+def test_stale_failed_logins_do_not_count_toward_a_new_lockout(api_client, student_user):
+    student_user.failed_login_count = 4
+    student_user.last_failed_login_at = timezone.now() - timedelta(minutes=16)
+    student_user.save(update_fields=['failed_login_count', 'last_failed_login_at'])
+
+    response = api_client.post('/api/v1/auth/login', {
+        'username': 'sv001',
+        'password': 'WrongPassword123',
+    }, format='json')
+
+    assert response.status_code == 401
+    student_user.refresh_from_db()
+    assert student_user.failed_login_count == 1
+    assert student_user.login_locked_until is None
+
+
+@pytest.mark.django_db
+def test_borrowing_lock_does_not_block_login_or_get_erased(api_client, student_user):
+    student_user.is_locked = True
+    student_user.lock_reason = LockReason.NO_SHOW_THRESHOLD
+    student_user.locked_until = timezone.now() + timedelta(days=15)
+    student_user.save(update_fields=['is_locked', 'lock_reason', 'locked_until'])
+
+    response = api_client.post('/api/v1/auth/login', {
+        'username': 'sv001',
+        'password': 'Password123',
+    }, format='json')
+
+    assert response.status_code == 200
+    student_user.refresh_from_db()
+    assert student_user.is_locked is True
+    assert student_user.lock_reason == LockReason.NO_SHOW_THRESHOLD
+    assert student_user.locked_until is not None
 
 @pytest.mark.django_db
 def test_login_rate_limiting(api_client, student_user):
@@ -162,6 +211,28 @@ def test_logout(api_client, student_user):
 
     token_inst.refresh_from_db()
     assert token_inst.revoked_at is not None
+
+
+@pytest.mark.django_db
+def test_forgot_password_creates_one_time_token_without_enumerating_accounts(api_client, student_user):
+    known = api_client.post(
+        '/api/v1/auth/forgot-password',
+        {'email_or_username': student_user.email},
+        format='json',
+    )
+    unknown = api_client.post(
+        '/api/v1/auth/forgot-password',
+        {'email_or_username': 'khong-ton-tai@uth.edu.vn'},
+        format='json',
+    )
+
+    assert known.status_code == 200
+    assert unknown.status_code == 200
+    assert known.json()['detail'] == unknown.json()['detail']
+    assert PasswordResetToken.objects.filter(user=student_user).count() == 1
+    assert len(mail.outbox) == 1
+    assert '/reset-password?token=' in mail.outbox[0].body
+    assert mail.outbox[0].to == [student_user.email]
 
 @pytest.mark.django_db
 def test_change_password_and_revoke_all_sessions(api_client, student_user):

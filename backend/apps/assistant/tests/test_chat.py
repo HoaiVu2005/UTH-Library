@@ -14,6 +14,7 @@ from apps.core.enums import CopyStatus, FineStatus, LoanStatus, LockReason
 from apps.fines.models import Fine
 from apps.notifications.models import Notification
 from apps.assistant.models import AssistantIntentExample
+from apps.assistant.AI.fallback import generate_smart_fallback
 from apps.assistant.AI import (
     call_gemini_api,
     classify_chat_mode,
@@ -22,6 +23,8 @@ from apps.assistant.AI import (
     get_generation_max_output_tokens,
     get_admin_library_statistics,
     get_ai_role_profile,
+    get_patron_support_workflow_action,
+    resolve_intent_message,
     normalize_assistant_voice,
 )
 
@@ -49,6 +52,54 @@ class ChatModeTests(APITestCase):
     def test_routes_library_and_account_questions_to_grounded_modes(self):
         self.assertEqual(classify_chat_mode('Gợi ý giáo trình Python'), 'library')
         self.assertEqual(classify_chat_mode('Sách của tôi khi nào hết hạn?'), 'library')
+
+    def test_book_fallback_handles_an_empty_catalog_without_server_error(self):
+        reply = generate_smart_fallback(
+            'Tìm cho tôi sách lượng giác',
+            relevant_books=[],
+            history=[],
+        )
+
+        self.assertIn('chưa có sẵn đầu sách', reply)
+
+    def test_patron_lock_reason_workflow_explains_no_show_and_links_reservations(self):
+        workflow = get_patron_support_workflow_action(
+            'lý do bị khóa tài khoản',
+            patron_context={
+                'is_locked': True,
+                'lock_reason': LockReason.NO_SHOW_THRESHOLD,
+                'lock_reason_label': 'Khóa do 3 lần không đến nhận sách đúng hẹn',
+                'locked_until_display': '15/12/2026 09:13',
+            },
+        )
+
+        self.assertIn('3 lần không đến nhận sách đúng hẹn', workflow['reply'])
+        self.assertIn('15/12/2026 09:13', workflow['reply'])
+        self.assertEqual(workflow['action'], {
+            'label': 'Xem yêu cầu đặt trước',
+            'path': '/reservations',
+        })
+
+    def test_database_intents_route_due_soon_and_staff_locked_user_phrases(self):
+        AssistantIntentExample.objects.create(
+            role='any',
+            intent='due_soon_status',
+            utterance='Kiểm tra giúp tôi những sách đang mượn sắp đến hạn',
+        )
+        AssistantIntentExample.objects.create(
+            role='admin',
+            intent='admin_locked_users',
+            utterance='Cho tôi danh sách bạn đọc đang bị khóa thẻ',
+        )
+
+        self.assertEqual(
+            resolve_intent_message('Kiểm tra giúp tôi những sách đang mượn sắp đến hạn', role='student'),
+            'sách đang mượn sắp đến hạn',
+        )
+        self.assertEqual(
+            resolve_intent_message('Cho tôi danh sách bạn đọc đang bị khóa thẻ', role='admin'),
+            'danh sách bạn đọc bị khóa thẻ',
+        )
 
     def test_routes_nearby_venue_questions_to_campus_life_instead_of_address_lookup(self):
         self.assertEqual(
@@ -325,6 +376,73 @@ class AIChatViewTests(APITestCase):
                 'source': 'seed',
             },
         )
+
+    @patch('apps.assistant.views.call_gemini_api', return_value=None)
+    @patch('apps.assistant.views.get_patron_context', return_value={
+        'name': 'Phong', 'role': 'student', 'card_code': 'SV-DUE-SOON',
+        'department': '', 'is_locked': False, 'overdue_count': 0,
+        'active_loans_count': 2, 'unpaid_fines_count': 0, 'unpaid_amount': 0,
+        'active_loans': [
+            {'book_title': 'Giải tích 1', 'due_at': '02/12/2026', 'days_remaining': 2, 'status_str': 'Còn 2 ngày'},
+            {'book_title': 'Lập trình Python', 'due_at': '10/12/2026', 'days_remaining': 10, 'status_str': 'Còn 10 ngày'},
+        ],
+    })
+    def test_student_due_soon_query_returns_matching_personal_loans_without_llm(
+        self,
+        _get_patron_context_mock,
+        call_gemini_api_mock,
+    ):
+        student = User.objects.create_user(
+            username='due-soon-student', password='Password123',
+            full_name='Sinh viên sắp đến hạn', card_code='SV-DUE-SOON', role='student',
+        )
+        self.client.force_authenticate(student)
+
+        response = self.client.post(
+            reverse('ai-chat'),
+            {'message': 'Kiểm tra giúp tôi những sách đang mượn sắp đến hạn', 'user_role': 'student'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Giải tích 1', response.data['reply'])
+        self.assertNotIn('Lập trình Python', response.data['reply'])
+        self.assertEqual(response.data['action'], {'label': 'Mở sách đang mượn', 'path': '/loans'})
+        call_gemini_api_mock.assert_not_called()
+
+    @patch('apps.assistant.views.call_gemini_api', return_value=None)
+    @patch('apps.assistant.views.get_admin_library_statistics', return_value={
+        'locked_users_count': 2,
+        'locked_users': [
+            {'student_name': 'Bạn đọc A', 'card_code': 'SV-A', 'lock_reason_label': 'Khóa do quá hạn'},
+            {'student_name': 'Bạn đọc B', 'card_code': 'SV-B', 'lock_reason_label': 'Khóa do no-show'},
+        ],
+        'overdue_students': [
+            {'student_name': 'Bạn đọc quá hạn', 'card_code': 'SV-LATE', 'book_title': 'Sách trễ'},
+        ],
+    })
+    def test_staff_locked_user_query_does_not_attach_overdue_cards(
+        self,
+        _get_admin_stats_mock,
+        call_gemini_api_mock,
+    ):
+        staff = User.objects.create_user(
+            username='staff-locked-list', password='Password123',
+            full_name='Thủ thư khóa thẻ', card_code='STAFF-LOCKED-LIST', role='admin', is_staff=True,
+        )
+        self.client.force_authenticate(staff)
+
+        response = self.client.post(
+            reverse('ai-chat'),
+            {'message': 'Cho tôi danh sách bạn đọc đang bị khóa thẻ', 'user_role': 'admin'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('2 bạn đọc', response.data['reply'])
+        self.assertEqual(response.data['suggested_tab'], 'locked_users')
+        self.assertEqual(response.data['overdue_students'], [])
+        call_gemini_api_mock.assert_not_called()
 
     @patch('apps.assistant.views.get_patron_context', return_value={
         'name': 'Phong', 'role': 'student', 'card_code': 'SV-WORDING',

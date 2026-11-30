@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { AdminDigitalLibraryPage } from './AdminDigitalLibraryPage';
 
@@ -25,13 +25,16 @@ vi.mock('@/lib/api', () => ({
 }));
 
 describe('AdminDigitalLibraryPage', () => {
-  it('renders without throwing error', () => {
+  it('renders without throwing error', async () => {
     const { container } = render(
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AdminDigitalLibraryPage />
       </BrowserRouter>
     );
     expect(container).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Quản lý Thư viện Số/i })).toBeInTheDocument();
+    });
   });
 });
 

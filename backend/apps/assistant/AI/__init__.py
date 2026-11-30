@@ -6,6 +6,7 @@ Implementation is split by responsibility so callers can keep importing from
 
 from .fallback import generate_smart_fallback
 from .actions import (
+    get_admin_support_workflow_action,
     get_fine_workflow_action,
     get_overdue_policy_workflow_action,
     get_patron_support_workflow_action,
@@ -36,6 +37,7 @@ __all__ = [
     'classify_chat_mode',
     'compact_simple_reply',
     'generate_smart_fallback',
+    'get_admin_support_workflow_action',
     'get_fine_workflow_action',
     'get_overdue_policy_workflow_action',
     'get_patron_support_workflow_action',

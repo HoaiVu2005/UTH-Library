@@ -28,6 +28,7 @@ import { formatCurrencyVND, cn, getRemainingDays } from '@/lib/utils';
 import { useRealtimeSync, broadcastRealtimeSync } from '@/lib/realtime';
 import { PdfReaderModal, DigitalResourceItem } from '@/features/ebook/PdfReaderModal';
 import { ShieldCheck } from 'lucide-react';
+import { getBorrowLockPresentation } from '@/lib/borrowLockPresentation';
 
 const DigitalPdfReaderModal = React.lazy(() => import('@/features/ebook/DigitalPdfReaderModal'));
 
@@ -255,24 +256,36 @@ export const DashboardPage: React.FC = () => {
   });
 
   const remainingQuota = Math.max(0, 5 - loans.length);
+  const lockPresentation = user?.is_currently_locked
+    ? getBorrowLockPresentation({
+        lockReason: user.lock_reason,
+        lockReasonLabel: user.lock_reason_label,
+        lockedUntil: user.locked_until,
+      })
+    : null;
 
   return (
     <div className="space-y-6 pb-10 relative animate-page-enter">
       {/* Alert banner if locked */}
-      {user?.is_currently_locked && (
-        <Alert variant="danger" title="Tài khoản thư viện đang bị khóa">
+      {lockPresentation && (
+        <Alert variant="danger" title="Quyền mượn sách đang tạm khóa">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span>
-              {user.locked_until
-                ? `Khóa đến ngày: ${format(new Date(user.locked_until), 'dd/MM/yyyy HH:mm')}`
-                : 'Vui lòng liên hệ thủ thư tại Quầy lưu thông hoặc kiểm tra các khoản phạt còn nợ.'}
-            </span>
-            <Link
-              to="/fines"
-              className="text-xs bg-danger text-white px-3 py-1.5 rounded-lg hover:bg-danger-hover font-bold inline-block shrink-0 shadow-xs"
-            >
-              Xem khoản phạt &rarr;
-            </Link>
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold text-rose-900">{lockPresentation.reason}</p>
+              <p className="text-xs text-rose-800/80">
+                {lockPresentation.deadline
+                  ? `Thời hạn khóa đến: ${lockPresentation.deadline}`
+                  : 'Liên hệ Quầy lưu thông nếu bạn cần được kiểm tra và hỗ trợ mở khóa.'}
+              </p>
+            </div>
+            {lockPresentation.action && (
+              <Link
+                to={lockPresentation.action.path}
+                className="text-xs bg-danger text-white px-3 py-1.5 rounded-lg hover:bg-danger-hover font-bold inline-block shrink-0 shadow-xs"
+              >
+                {lockPresentation.action.label} &rarr;
+              </Link>
+            )}
           </div>
         </Alert>
       )}

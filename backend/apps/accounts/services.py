@@ -73,33 +73,49 @@ def authenticate_user(login_identity: str, password: str, ip: str = None, user_a
 
     now = timezone.now()
 
-    # Check lock status
-    if user.is_currently_locked:
+    # Login lock is independent from library-card/borrowing restrictions.
+    # A manual account lock still blocks authentication, while overdue/fine/
+    # no-show restrictions only prevent circulation operations.
+    if user.is_locked and user.lock_reason == LockReason.MANUAL:
+        raise BusinessLogicError('USER_LOCKED')
+
+    if user.login_locked_until and user.login_locked_until > now:
         extra = {}
-        if user.locked_until:
-            extra['locked_until'] = user.locked_until.isoformat()
+        extra['locked_until'] = user.login_locked_until.isoformat()
         raise BusinessLogicError('USER_LOCKED', extra=extra)
+
+    if user.login_locked_until:
+        user.failed_login_count = 0
+        user.last_failed_login_at = None
+        user.login_locked_until = None
+        user.save(update_fields=['failed_login_count', 'last_failed_login_at', 'login_locked_until'])
 
     # Check password
     if not user.check_password(password):
-        # Update failed count
+        # Only consecutive failures inside the 15-minute window count.
+        if user.last_failed_login_at and user.last_failed_login_at <= now - timedelta(minutes=15):
+            user.failed_login_count = 0
         user.failed_login_count += 1
         user.last_failed_login_at = now
         
         # Lock for 15 minutes after 5 consecutive failures
         if user.failed_login_count >= 5:
-            user.locked_until = now + timedelta(minutes=15)
-            user.lock_reason = LockReason.LOGIN
+            user.login_locked_until = now + timedelta(minutes=15)
 
-        user.save(update_fields=['failed_login_count', 'last_failed_login_at', 'locked_until', 'lock_reason'])
+        user.save(update_fields=['failed_login_count', 'last_failed_login_at', 'login_locked_until'])
+        if user.login_locked_until:
+            raise BusinessLogicError(
+                'USER_LOCKED',
+                extra={'locked_until': user.login_locked_until.isoformat()},
+            )
         raise BusinessLogicError('AUTH_INVALID_CREDENTIALS')
 
     # Successful login: reset counters
     user.failed_login_count = 0
-    user.locked_until = None
-    user.lock_reason = None
+    user.last_failed_login_at = None
+    user.login_locked_until = None
     user.last_login = now
-    user.save(update_fields=['failed_login_count', 'locked_until', 'lock_reason', 'last_login'])
+    user.save(update_fields=['failed_login_count', 'last_failed_login_at', 'login_locked_until', 'last_login'])
 
     access_token = create_access_token(user)
     raw_refresh_token, _ = create_refresh_token(user, ip=ip, user_agent=user_agent)

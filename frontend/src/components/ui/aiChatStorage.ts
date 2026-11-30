@@ -34,6 +34,19 @@ export function consumeFreshChatOnLogin(owner: ChatOwner, storage: Storage = ses
   return shouldStartFresh;
 }
 
+export function resolveChatSessionReload(
+  activeStorageKey: string,
+  nextStorageKey: string,
+  owner: ChatOwner | null | undefined,
+  storage: Storage = sessionStorage,
+): { shouldReload: boolean; shouldStartFresh: boolean } {
+  const shouldStartFresh = Boolean(owner && consumeFreshChatOnLogin(owner, storage));
+  return {
+    shouldReload: activeStorageKey !== nextStorageKey || shouldStartFresh,
+    shouldStartFresh,
+  };
+}
+
 /**
  * Persist only durable conversation content. Operational dashboard payloads are
  * fetched fresh and can be hundreds of kilobytes, so duplicating them in every

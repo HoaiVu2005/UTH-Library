@@ -25,7 +25,11 @@ services:
       dockerfile: Dockerfile
     container_name: uth_library_backend
     environment:
+      DJANGO_SETTINGS_MODULE: "config.settings.prod"
       DEBUG: "False"
+      SECURE_SSL_REDIRECT: "False"
+      SESSION_COOKIE_SECURE: "False"
+      CSRF_COOKIE_SECURE: "False"
       SECRET_KEY: "prod-secret-key-change-in-env-file-for-production"
       JWT_SECRET: "prod-jwt-secret-change-in-env-file-for-production"
       DATABASE_URL: "postgres://uth_user:uth_password@db:5432/uth_library"
@@ -54,7 +58,11 @@ services:
       dockerfile: Dockerfile
     container_name: uth_library_cron
     environment:
+      DJANGO_SETTINGS_MODULE: "config.settings.prod"
       DEBUG: "False"
+      SECURE_SSL_REDIRECT: "False"
+      SESSION_COOKIE_SECURE: "False"
+      CSRF_COOKIE_SECURE: "False"
       DATABASE_URL: "postgres://uth_user:uth_password@db:5432/uth_library"
       TZ: "Asia/Ho_Chi_Minh"
     volumes:

@@ -46,6 +46,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     locked_until = models.DateTimeField(blank=True, null=True)
     failed_login_count = models.PositiveIntegerField(default=0)
     last_failed_login_at = models.DateTimeField(blank=True, null=True)
+    login_locked_until = models.DateTimeField(blank=True, null=True)
     borrow_override_until = models.DateTimeField(
         blank=True,
         null=True,

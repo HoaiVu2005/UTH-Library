@@ -1,7 +1,7 @@
 import re
 
 from .presentation import get_conversation_tone
-from .routing import classify_chat_mode
+from .routing import classify_chat_mode, is_book_query_intent
 
 # Phản hồi dự phòng khi dịch vụ mô hình không khả dụng.
 

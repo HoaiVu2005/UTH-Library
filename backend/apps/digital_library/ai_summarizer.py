@@ -912,7 +912,7 @@ def build_grounded_heuristic_engine(
     structured_summary = {
         "objectives": [
             {
-                "id": "obj_gen_1",
+                "id": "obj_grounded_1",
                 "title": "Mục tiêu nghiên cứu & Bài toán cốt lõi",
                 "content": f"Giải quyết bài toán khoa học kỹ thuật chuyên ngành thuộc lĩnh vực {actual_major}.",
                 "source_page": p_obj or 1,

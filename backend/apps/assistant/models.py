@@ -89,6 +89,9 @@ class AssistantIntentExample(BaseModel):
         ('overdue_policy', 'Chính sách quá hạn'),
         ('reservation_status', 'Trạng thái đặt trước'),
         ('fine_status', 'Tiền phạt cá nhân'),
+        ('due_soon_status', 'Sách sắp đến hạn'),
+        ('admin_locked_users', 'Bạn đọc bị khóa'),
+        ('admin_overdue_users', 'Bạn đọc quá hạn'),
     ]
     SOURCE_CHOICES = [
         ('seed', 'Dữ liệu nền UTH'),

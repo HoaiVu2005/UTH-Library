@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Eye,
@@ -10,6 +10,12 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { Alert } from '@/components/ui/Alert';
 import { formatApiError } from '@/lib/api';
 
+export const getLockSecondsRemaining = (lockedUntil: string, now = Date.now()): number =>
+  Math.max(0, Math.ceil((new Date(lockedUntil).getTime() - now) / 1000));
+
+export const formatLockCountdown = (seconds: number): string =>
+  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -20,7 +26,31 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lockTime, setLockTime] = useState<string | null>(null);
+  const [lockSecondsRemaining, setLockSecondsRemaining] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true';
+
+  useEffect(() => {
+    if (!lockTime) {
+      setLockSecondsRemaining(0);
+      return;
+    }
+
+    const updateCountdown = () => {
+      const remaining = getLockSecondsRemaining(lockTime);
+      setLockSecondsRemaining(remaining);
+      if (remaining === 0) {
+        setLockTime(null);
+        setErrorMsg(null);
+      }
+    };
+
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockTime]);
+
+  const lockCountdown = formatLockCountdown(lockSecondsRemaining);
 
   // Redirect path after login
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
@@ -42,7 +72,9 @@ export const LoginPage: React.FC = () => {
     setIsLoading(true);
     try {
       const user = await login(identity.trim(), password);
-      if (user.role === 'admin') {
+      if (from.startsWith('/') && from !== '/' && from !== '/login') {
+        navigate(from, { replace: true });
+      } else if (user.role === 'admin') {
         navigate('/admin/dashboard');
       } else if (user.role === 'librarian') {
         navigate('/admin/circulation');
@@ -114,7 +146,7 @@ export const LoginPage: React.FC = () => {
               {lockTime && (
                 <div className="text-[11px] mt-1 flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  Khóa đến: {new Date(lockTime).toLocaleTimeString('vi-VN')}
+                  Thử lại sau: {lockCountdown}
                 </div>
               )}
             </Alert>
@@ -155,7 +187,7 @@ export const LoginPage: React.FC = () => {
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || lockSecondsRemaining > 0}
             className="w-full mt-2 bg-[#008B8B] hover:bg-[#007272] active:bg-[#005B5C] text-white font-bold py-2.5 px-4 rounded-lg text-sm tracking-wider uppercase shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {isLoading ? (
@@ -177,7 +209,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Demo Fast-Fill Pills for Convenient Testing */}
-        <div className="mt-5 pt-3.5 border-t border-gray-100">
+        {showDemoAccounts ? <div className="mt-5 pt-3.5 border-t border-gray-100">
           <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider text-center mb-1.5">
             Tài khoản mẫu thử nghiệm:
           </p>
@@ -211,7 +243,7 @@ export const LoginPage: React.FC = () => {
               Giảng viên
             </button>
           </div>
-        </div>
+        </div> : null}
       </div>
     </div>
   );

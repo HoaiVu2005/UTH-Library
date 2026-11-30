@@ -1,10 +1,9 @@
-import React, { useState, Suspense } from 'react';
+import React, { lazy, useState, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { SidebarDrawer } from './SidebarDrawer';
 import { Footer } from './Footer';
 import { RealtimeNotificationManager } from '@/features/notifications/RealtimeNotificationManager';
-import { AIChatWidget } from '@/components/ui/AIChatWidget';
 import { APP_CONTENT_RAIL } from './layoutPresentation';
 
 const PageFallback: React.FC = () => (
@@ -14,6 +13,10 @@ const PageFallback: React.FC = () => (
   </div>
 );
 
+const AIChatWidget = lazy(() => import('@/components/ui/AIChatWidget').then((module) => ({
+  default: module.AIChatWidget,
+})));
+
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
@@ -22,11 +25,17 @@ export const AppLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-pageBg text-textPrimary">
+      <a
+        href="#main-content"
+        className="fixed left-3 top-3 z-[100] -translate-y-20 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-dropdown transition-transform focus:translate-y-0"
+      >
+        Bỏ qua đến nội dung chính
+      </a>
       <RealtimeNotificationManager />
       <Header onToggleSidebar={() => setSidebarOpen(true)} />
       <SidebarDrawer isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <main className={`flex-1 w-full ${isHomePage ? '' : APP_CONTENT_RAIL} ${isAdminPage ? 'admin-shell' : 'patron-shell'}`}>
+      <main id="main-content" tabIndex={-1} className={`flex-1 w-full ${isHomePage ? '' : APP_CONTENT_RAIL} ${isAdminPage ? 'admin-shell' : 'patron-shell'}`}>
         <Suspense fallback={<PageFallback />}>
           <div key={location.pathname} className="page-stage animate-page-enter">
             <Outlet />
@@ -35,7 +44,9 @@ export const AppLayout: React.FC = () => {
       </main>
 
       <Footer />
-      <AIChatWidget />
+      <Suspense fallback={null}>
+        <AIChatWidget />
+      </Suspense>
     </div>
   );
 };
