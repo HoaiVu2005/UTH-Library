@@ -536,7 +536,9 @@ def process_reservation_queue_for_copy(copy: Copy, admin_user: User = None):
         res.copy = copy
         res.ready_at = now
         res.hold_expires_at = hold_expires_at
-        res.save(update_fields=['status', 'copy', 'ready_at', 'hold_expires_at'])
+        res.is_placed_at_desk = False
+        res.desk_placed_at = None
+        res.save(update_fields=['status', 'copy', 'ready_at', 'hold_expires_at', 'is_placed_at_desk', 'desk_placed_at'])
 
         copy.status = CopyStatus.RESERVED_HOLD
         copy.held_for_user = patron

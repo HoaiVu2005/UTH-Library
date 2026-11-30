@@ -31,7 +31,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableEmp
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/Modal';
 import { toast } from '@/components/ui/Toast';
 import { Barcode } from '@/components/ui/Barcode';
-import { formatCurrencyVND } from '@/lib/utils';
+import { formatCurrencyVND, cn } from '@/lib/utils';
 import { useRealtimeSync, broadcastRealtimeSync } from '@/lib/realtime';
 import { PdfReaderModal, DigitalResourceItem } from '@/features/ebook/PdfReaderModal';
 
@@ -73,6 +73,7 @@ interface BookDetail {
   user_reservation?: {
     id: number;
     status: string;
+    is_placed_at_desk?: boolean;
     queue_position?: number;
     hold_expires_at?: string;
   } | null;
@@ -100,6 +101,7 @@ export const BookDetailPage: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [hasJustReserved, setHasJustReserved] = useState(false);
   const [justReservedStatus, setJustReservedStatus] = useState<string | null>(null);
+  const [justReservedPlacedAtDesk, setJustReservedPlacedAtDesk] = useState<boolean>(false);
 
   const loadBookDetail = useCallback(async (isInitial = false) => {
     if (isInitial) setLoading(true);
@@ -113,9 +115,11 @@ export const BookDetailPage: React.FC = () => {
       if (bookRes.data.data.is_reserved_by_user) {
         setHasJustReserved(true);
         setJustReservedStatus(bookRes.data.data.user_reservation?.status || null);
+        setJustReservedPlacedAtDesk(Boolean(bookRes.data.data.user_reservation?.is_placed_at_desk));
       } else {
         setHasJustReserved(false);
         setJustReservedStatus(null);
+        setJustReservedPlacedAtDesk(false);
       }
       setRelatedBooks(relatedRes.data.data);
     } catch (err) {
@@ -128,6 +132,7 @@ export const BookDetailPage: React.FC = () => {
   useEffect(() => {
     setHasJustReserved(false);
     setJustReservedStatus(null);
+    setJustReservedPlacedAtDesk(false);
     loadBookDetail(true);
     setActionSuccess(null);
     setActionError(null);
@@ -159,18 +164,25 @@ export const BookDetailPage: React.FC = () => {
       });
 
       const isReady = res.data?.data?.status === 'ready';
+      const isPlaced = Boolean(res.data?.data?.is_placed_at_desk);
       setHasJustReserved(true);
       setJustReservedStatus(isReady ? 'ready' : 'pending');
+      setJustReservedPlacedAtDesk(isPlaced);
 
       if (isReady) {
-        toast.success('Mượn sách thành công! Sách được giữ tại Quầy lưu thông trong 3 ngày.', {
-          action: {
-            label: 'Xem danh sách mượn / đặt',
-            onClick: () => navigate('/reservations'),
-          },
-        });
+        toast.success(
+          isPlaced
+            ? 'Sách đã sẵn sàng cho bạn đến nhận tại Quầy lưu thông (giữ trong 3 ngày).'
+            : 'Đặt trước thành công! Sách đang được chuẩn bị và chuyển ra Quầy lưu thông.',
+          {
+            action: {
+              label: 'Xem danh sách đặt trước',
+              onClick: () => navigate('/reservations'),
+            },
+          }
+        );
       } else {
-        toast.success('Mượn sách thành công! Bạn đã được xếp vào hàng chờ ưu tiên.', {
+        toast.success('Đặt trước thành công! Bạn đã được xếp vào hàng chờ ưu tiên.', {
           action: {
             label: 'Xem hàng chờ',
             onClick: () => navigate('/reservations'),
@@ -289,6 +301,9 @@ export const BookDetailPage: React.FC = () => {
     justReservedStatus ||
     book?.user_reservation?.status ||
     (hasJustReserved ? 'pending' : null);
+  const isPlacedAtDesk =
+    justReservedPlacedAtDesk ||
+    Boolean(book?.user_reservation?.is_placed_at_desk);
 
   return (
     <div className="space-y-8 pb-12 animate-page-enter">
@@ -415,22 +430,52 @@ export const BookDetailPage: React.FC = () => {
                       variant="secondary"
                       size="lg"
                       disabled
-                      className="bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold cursor-default hover:bg-emerald-50 opacity-100"
-                      leftIcon={<Check className="w-4 h-4 text-emerald-600" />}
+                      className={cn(
+                        'font-semibold cursor-default opacity-100 border transition-colors',
+                        currentReservationStatus === 'ready'
+                          ? isPlacedAtDesk
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-50'
+                            : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-50'
+                          : 'bg-teal-50 text-teal-800 border-teal-300 hover:bg-teal-50'
+                      )}
+                      leftIcon={
+                        currentReservationStatus === 'ready' ? (
+                          isPlacedAtDesk ? (
+                            <Check className="w-4 h-4 text-emerald-600" />
+                          ) : (
+                            <Clock className="w-4 h-4 text-amber-600 animate-pulse" />
+                          )
+                        ) : (
+                          <Clock className="w-4 h-4 text-teal-600" />
+                        )
+                      }
                     >
-                      {currentReservationStatus === 'ready' ? 'Sẵn sàng nhận sách' : 'Đã yêu cầu mượn'}
+                      {currentReservationStatus === 'ready'
+                        ? isPlacedAtDesk
+                          ? 'Đã sẵn sàng'
+                          : 'Đang chờ vận chuyển'
+                        : 'Đã đặt trước (Hàng chờ)'}
                     </Button>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-700">
-                      <span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className={cn(
+                        'font-medium',
+                        currentReservationStatus === 'ready'
+                          ? isPlacedAtDesk
+                            ? 'text-emerald-700'
+                            : 'text-amber-700'
+                          : 'text-teal-700'
+                      )}>
                         {currentReservationStatus === 'ready'
-                          ? '✓ Sách đã sẵn sàng cho bạn đến mượn tại Quầy lưu thông (giữ trong 3 ngày).'
-                          : '✓ Yêu cầu mượn của bạn đang trong hàng chờ ưu tiên.'}
+                          ? isPlacedAtDesk
+                            ? '✓ Sách đã sẵn sàng cho bạn đến nhận tại Quầy lưu thông (giữ trong 3 ngày).'
+                            : '⏳ Đã đặt trước thành công! Sách đang được thủ thư chuẩn bị và chuyển ra Quầy lưu thông.'
+                          : '✓ Yêu cầu đặt trước của bạn đang trong hàng chờ ưu tiên. Hệ thống sẽ thông báo khi có sách.'}
                       </span>
                       <Link
                         to="/reservations"
                         className="font-semibold underline underline-offset-2 text-brand hover:text-teal-700 inline-flex items-center gap-0.5 ml-1"
                       >
-                        <span>Xem danh sách mượn / đặt</span>
+                        <span>Xem danh sách đặt trước</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
@@ -459,10 +504,10 @@ export const BookDetailPage: React.FC = () => {
                       isLoading={actionLoading}
                       leftIcon={<Bookmark className="w-4 h-4" />}
                     >
-                      Mượn sách
+                      Đặt trước sách
                     </Button>
                     <span className="text-xs text-success font-medium">
-                      ✓ Đang có {book.available_copies_count} cuốn sẵn sàng, bấm để mượn sách (giữ 3 ngày tại quầy).
+                      ✓ Đang có {book.available_copies_count} cuốn sẵn sàng, bấm để đặt trước (thủ thư sẽ chuẩn bị đưa ra quầy).
                     </span>
                   </div>
                 ) : (
@@ -475,10 +520,10 @@ export const BookDetailPage: React.FC = () => {
                       leftIcon={<Bookmark className="w-4 h-4" />}
                       className="bg-amber-600 hover:bg-amber-700 text-white border-amber-600 focus:ring-amber-500 shadow-sm"
                     >
-                      Xếp hàng mượn sách
+                      Đặt trước (Vào hàng chờ)
                     </Button>
                     <span className="text-xs text-amber-700 font-medium">
-                      Tất cả bản sao đang được mượn. Bấm để xếp vào hàng chờ ưu tiên (tự động chờ nhận sách 3 ngày khi có sách trả).
+                      Tất cả bản sao đang được mượn. Bấm để xếp vào hàng chờ đặt trước (tự động giữ sách khi có sách trả lại).
                     </span>
                   </div>
                 )}

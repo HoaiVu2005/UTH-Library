@@ -56,3 +56,23 @@ def test_borrow_trends_api(admin_client):
     data = res.json()['data']
     assert len(data) == 7
 
+def test_circulation_periods_api(admin_client):
+    res = admin_client.get('/api/v1/reports/circulation-periods')
+    assert res.status_code == 200
+    json_data = res.json()
+    assert 'monthly' in json_data
+    assert 'semester' in json_data
+    assert len(json_data['monthly']) == 12
+    assert len(json_data['semester']) == 3
+
+def test_export_excel_api(admin_client):
+    res = admin_client.get('/api/v1/reports/export-excel?type=master')
+    assert res.status_code == 200
+    assert res['Content-Type'] == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    assert len(res.content) > 1000
+
+    res_monthly = admin_client.get('/api/v1/reports/export-excel?type=monthly')
+    assert res_monthly.status_code == 200
+    assert len(res_monthly.content) > 1000
+
+

@@ -477,22 +477,20 @@ export const MySuggestionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCommunitySort('votes')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  communitySort === 'votes'
-                    ? 'bg-brand text-white shadow-2xs font-bold'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${communitySort === 'votes'
+                  ? 'bg-brand text-white shadow-2xs font-bold'
+                  : 'text-gray-600 hover:text-gray-900'
+                  }`}
               >
                 🔥 Nhiều ủng hộ nhất
               </button>
               <button
                 type="button"
                 onClick={() => setCommunitySort('latest')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  communitySort === 'latest'
-                    ? 'bg-brand text-white shadow-2xs font-bold'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${communitySort === 'latest'
+                  ? 'bg-brand text-white shadow-2xs font-bold'
+                  : 'text-gray-600 hover:text-gray-900'
+                  }`}
               >
                 Mới nhất
               </button>
@@ -564,25 +562,23 @@ export const MySuggestionsPage: React.FC = () => {
                         type="button"
                         onClick={() => handleToggleVote(item)}
                         disabled={isVoting || !hasActiveCampaign}
-                        className={`text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-2xs shrink-0 disabled:opacity-60 disabled:cursor-not-allowed ${
-                          item.is_voted_by_me
-                            ? 'bg-brand text-white hover:bg-brand-dark'
-                            : 'bg-teal-50 text-brand border border-teal-200/80 hover:bg-teal-100'
-                        }`}
+                        className={`text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-2xs shrink-0 disabled:opacity-60 disabled:cursor-not-allowed ${item.is_voted_by_me
+                          ? 'bg-brand text-white hover:bg-brand-dark'
+                          : 'bg-teal-50 text-brand border border-teal-200/80 hover:bg-teal-100'
+                          }`}
                         title={
                           !hasActiveCampaign
                             ? 'Đợt khảo sát đã kết thúc nhận bình chọn'
                             : item.is_voted_by_me
-                            ? 'Bấm để hủy lượt ủng hộ'
-                            : 'Bấm để cùng ủng hộ đề xuất mua sách này'
+                              ? 'Bấm để hủy lượt ủng hộ'
+                              : 'Bấm để cùng ủng hộ đề xuất mua sách này'
                         }
                       >
                         <ThumbsUp className={`w-3.5 h-3.5 ${item.is_voted_by_me ? 'fill-current' : ''}`} />
                         <span>{item.is_voted_by_me ? 'Đã ủng hộ' : 'Ủng hộ'}</span>
                         <span
-                          className={`ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
-                            item.is_voted_by_me ? 'bg-white/25 text-white' : 'bg-teal-200/70 text-brand'
-                          }`}
+                          className={`ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold ${item.is_voted_by_me ? 'bg-white/25 text-white' : 'bg-teal-200/70 text-brand'
+                            }`}
                         >
                           {item.votes_count}
                         </span>
@@ -803,7 +799,7 @@ export const MySuggestionsPage: React.FC = () => {
                             <BookOpen className="w-4 h-4 text-brand" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-bold text-gray-800 text-xs sm:text-sm line-clamp-1">{item.book_title}</p>
+                            <p className="font-semibold text-slate-800 text-xs sm:text-[13px] line-clamp-1">{item.book_title}</p>
                             {item.author && <p className="text-xs text-gray-500 mt-0.5 font-medium">Tác giả: {item.author}</p>}
                             {item.department && (
                               <p className="text-[11px] text-gray-400 mt-0.5">Khoa: {item.department}</p>

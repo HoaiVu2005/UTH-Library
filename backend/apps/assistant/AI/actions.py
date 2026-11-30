@@ -207,8 +207,27 @@ def get_fine_workflow_action(
         'em có bị phạt',
         'phạt của em',
     )
+<<<<<<< HEAD
     is_collection_request = contains_any_phrase(message, fine_collection_markers)
     is_patron_inquiry = contains_any_phrase(message, patron_fine_inquiry_markers)
+=======
+    # Nếu câu hỏi về mất sách, hỏng sách, đền bù -> Để AI Gemini phân tích quy chế và tính toán bồi thường
+    if any(k in message for k in ['mất sách', 'làm mất', 'hỏng sách', 'rách sách', 'bồi thường', 'đền bù', 'đền sách']):
+        return None
+
+    # Nếu hỏi về quy định, mức phạt, công thức tính tiền phạt (chứ không phải tra cứu công nợ cá nhân)
+    fine_policy_markers = (
+        'bao nhiêu', 'bao nhieu', 'thế nào', 'the nao', 'như thế nào', 'nhu the nao',
+        'mỗi ngày', 'moi ngay', '1 ngày', '1 ngay', 'một ngày', 'mot ngay',
+        'quy định', 'quy dinh', 'quy chế', 'quy che', 'công thức', 'cong thuc',
+        'tính sao', 'tinh sao', 'mức phạt', 'muc phat', 'tỷ lệ', 'ty le',
+    )
+    if any(marker in message for marker in fine_policy_markers):
+        return None
+
+    is_collection_request = any(marker in message for marker in fine_collection_markers)
+    is_patron_inquiry = any(marker in message for marker in patron_fine_inquiry_markers)
+>>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
     if not is_collection_request and not is_patron_inquiry:
         return None
 
@@ -270,14 +289,53 @@ def get_reservation_workflow_action(
     relevant_books: list | None = None,
 ) -> dict | None:
     """Xử lý quy trình mượn sách / chờ nhận sách thông minh qua UTHie AI."""
+<<<<<<< HEAD
     message = normalize_vietnamese_text(user_message)
+=======
+    message = user_message.strip().lower()
+
+    # Bỏ qua nếu là câu hỏi tư vấn, xử lý tình huống cá nhân, hủy đặt, hỏi chi phí, cọc 100k hoặc hỏi quy chế để Gemini LLM giải đáp chính xác
+    consultation_markers = (
+        'hủy', 'huy', 'về quê', 've que', 'bận', 'ban', 'làm gì', 'lam gi',
+        'thế nào', 'the nao', 'sao đây', 'sao day', 'không đến', 'khong den',
+        'không lấy', 'khong lay', 'quên lấy', 'quen lay', 'bao lâu', 'bao lau',
+        'khi nào', 'khi nao', 'hết hạn', 'het han', 'bị phạt không', 'bi phat khong',
+        'quy định', 'quy dinh', 'quy chế', 'quy che', 'chính sách', 'chinh sach',
+        'hướng dẫn', 'huong dan', 'như thế nào', 'nhu the nao', 'ở đâu', 'o dau',
+        'xử lý', 'xu ly', 'giải quyết', 'giai quyet', 'bây giờ', 'bay gio',
+        'nên', 'nen', 'sách gì', 'sach gi', 'sách nào', 'sach nao', 'cuốn nào', 'cuon nao',
+        'tư vấn', 'tu van', 'đề xuất', 'de xuat', 'gợi ý', 'goi y', 'giới thiệu', 'gioi thieu',
+        'tìm', 'tim', 'đọc gì', 'doc gi', 'sách hay', 'sach hay',
+        # Các câu hỏi về chi phí, tiền bạc, tiền cọc, nộp 100k, mở thẻ
+        '100k', '100.000', '100000', 'tiền', 'tien', 'phí', 'phi', 'cọc', 'coc',
+        'đặt cọc', 'dat coc', 'thế chân', 'the chan', 'nạp', 'nap', 'nộp', 'nop',
+        'đóng', 'dong', 'mở thẻ', 'mo the', 'làm thẻ', 'lam the', 'kích hoạt thẻ', 'kich hoat the',
+        'tạo thẻ', 'tao the', 'thẻ sinh viên', 'the sinh vien', 'thẻ bạn đọc', 'the ban doc',
+        # Các câu hỏi thăm dò, tin đồn, thắc mắc
+        'nghe bảo', 'nghe bao', 'nghe nói', 'nghe noi', 'phải không', 'phai khong',
+        'phải k', 'phai k', 'phải ko', 'phai ko', 'đúng không', 'dung khong',
+        'đúng ko', 'dung ko', 'thật không', 'that khong', 'thật ko', 'that ko',
+        'có phải', 'co phai', 'có cần', 'co can', 'cần phải', 'can phai',
+        'phải đem', 'phai dem', 'phải nộp', 'phai nop', 'phải nạp', 'phai nap',
+        'phải có', 'phai co', 'liệu có', 'lieu co', 'tại sao', 'tai sao', 'vì sao', 'vi sao',
+        'điều kiện', 'dieu kien', 'thủ tục', 'thu tuc', 'làm sao', 'lam sao',
+        'mất tiền', 'mat tien', 'tốn tiền', 'ton tien', 'miễn phí', 'mien phi',
+        'bao nhiêu', 'bao nhieu', 'giá', 'gia',
+        # Mệnh đề phụ giới thiệu về mượn sách
+        'để mượn sách', 'de muon sach', 'mượn sách thì', 'muon sach thi',
+        'mượn sách có', 'muon sach co', 'khi mượn sách', 'khi muon sach',
+    )
+    if any(marker in message for marker in consultation_markers):
+        return None
+
+>>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
     reservation_markers = (
-        'mượn sách', 'dat truoc',
-        'chờ nhận sách', 'giu cho',
-        'đặt mượn', 'dat muon',
+        'đặt trước', 'dat truoc',
+        'mượn sách', 'chờ nhận sách', 'chờ nhận',
+        'giu cho', 'đặt mượn', 'dat muon',
         'mượn trước', 'muon truoc',
         'đặt sách', 'dat sach',
-        'mượn sách', 'dang ky muon',
+        'dang ky muon',
         'đăng ký giữ', 'dang ky giu',
         'giữ sách', 'giu sach',
     )

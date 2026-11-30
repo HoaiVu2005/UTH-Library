@@ -217,7 +217,7 @@ export const MyLoansPage: React.FC = () => {
         <Alert variant="danger" title="Cảnh báo sách quá hạn lưu thông:">
           Bạn có <strong>{overdueCount} cuốn sách</strong> đã quá hạn trả quy định. Vui lòng mang sách
           đến <strong>Quầy lưu thông Thư viện UTH</strong> để hoàn trả hoặc liên hệ thủ thư nhằm tránh
-          phát sinh thêm phí phạt quá hạn (1.000đ/ngày).
+          phát sinh thêm phí phạt quá hạn (2.000đ/ngày).
         </Alert>
       )}
 

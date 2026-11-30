@@ -94,7 +94,7 @@ const CATEGORY_MAP: Record<string, CategoryConfig> = {
     badgeText: 'Quá hạn trả',
     actionText: 'Xem sách quá hạn & Xử lý',
     guideNote:
-      'Sách mượn đã quá thời hạn quy định. Bạn đọc vui lòng hoàn trả sách sớm nhất tại Quầy lưu thông để tránh phát sinh thêm phí phạt quá hạn (1.000đ/ngày) và không bị khóa thẻ.',
+      'Sách mượn đã quá thời hạn quy định. Bạn đọc vui lòng hoàn trả sách sớm nhất tại Quầy lưu thông để tránh phát sinh thêm phí phạt quá hạn (2.000đ/ngày) và không bị khóa thẻ.',
   },
   suggestion_result: {
     label: 'Đề xuất tài liệu',

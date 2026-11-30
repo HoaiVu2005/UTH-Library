@@ -69,14 +69,34 @@ def search_books(
 
     if q:
         cleaned_q = ' '.join(q.strip().split())
-        # Use unaccent with ilike / icontains on title, author name, publisher, isbn, keywords
-        queryset = queryset.filter(
-            Q(title__unaccent__icontains=cleaned_q) |
-            Q(authors__name__unaccent__icontains=cleaned_q) |
-            Q(publisher__unaccent__icontains=cleaned_q) |
-            Q(isbn__icontains=cleaned_q) |
-            Q(keywords__unaccent__icontains=cleaned_q)
-        ).distinct()
+        digits_only = re.sub(r'[-\s]', '', cleaned_q)
+        is_isbn_candidate = (
+            (len(digits_only) == 13 and digits_only.isdigit()) or
+            (len(digits_only) == 10 and (digits_only[:9].isdigit() and digits_only[-1] in '0123456789Xx'))
+        )
+        if is_isbn_candidate:
+            isbn_matches = queryset.filter(
+                Q(isbn__icontains=cleaned_q) | Q(isbn__icontains=digits_only)
+            ).distinct()
+            if isbn_matches.exists():
+                queryset = isbn_matches
+            else:
+                queryset = queryset.filter(
+                    Q(title__unaccent__icontains=cleaned_q) |
+                    Q(authors__name__unaccent__icontains=cleaned_q) |
+                    Q(publisher__unaccent__icontains=cleaned_q) |
+                    Q(isbn__icontains=cleaned_q) |
+                    Q(keywords__unaccent__icontains=cleaned_q)
+                ).distinct()
+        else:
+            # Use unaccent with ilike / icontains on title, author name, publisher, isbn, keywords
+            queryset = queryset.filter(
+                Q(title__unaccent__icontains=cleaned_q) |
+                Q(authors__name__unaccent__icontains=cleaned_q) |
+                Q(publisher__unaccent__icontains=cleaned_q) |
+                Q(isbn__icontains=cleaned_q) |
+                Q(keywords__unaccent__icontains=cleaned_q)
+            ).distinct()
 
     if category_id:
         queryset = queryset.filter(category_id=category_id)

@@ -23,6 +23,7 @@ class ReservationSerializer(serializers.ModelSerializer):
             'book', 'book_title', 'book_cover', 'book_isbn',
             'copy', 'copy_barcode', 'shelf_location', 'status',
             'status_display', 'type', 'ready_at', 'hold_expires_at', 'queue_position',
+            'is_placed_at_desk', 'desk_placed_at',
             'notified_at', 'no_show_counted', 'cancel_reason', 'created_at',
         ]
         read_only_fields = fields

@@ -143,12 +143,21 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 className="flex items-center space-x-2 py-1 px-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                 aria-expanded={dropdownOpen}
               >
-                <div className="w-8 h-8 rounded-full bg-primary-light text-primary-dark font-bold flex items-center justify-center text-xs overflow-hidden border border-primary/20 shrink-0">
+                <div className="w-8 h-8 rounded-full bg-primary-light text-primary-dark font-bold flex items-center justify-center text-xs overflow-hidden border border-primary/20 shrink-0 relative select-none">
                   {user.avatar ? (
-                    <img src={user.avatar} alt={user.full_name} className="w-full h-full object-cover" />
-                  ) : (
-                    user.full_name?.charAt(0) || <User className="w-4 h-4" />
-                  )}
+                    <img
+                      src={user.avatar}
+                      alt={user.full_name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover relative z-10"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  ) : null}
+                  <span className="select-none absolute inset-0 flex items-center justify-center z-0">
+                    {user.full_name?.charAt(0) || <User className="w-4 h-4" />}
+                  </span>
                 </div>
                 <div className="hidden sm:flex flex-col text-left">
                   <span className="text-xs font-bold text-textPrimary leading-tight line-clamp-1 max-w-[140px]">

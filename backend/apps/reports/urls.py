@@ -6,6 +6,8 @@ from .views import (
     OverdueReportView,
     InventoryReportView,
     BorrowTrendsView,
+    CirculationPeriodReportsView,
+    ExportReportsExcelView,
 )
 
 urlpatterns = [
@@ -16,4 +18,6 @@ urlpatterns = [
     path('reports/overdue', OverdueReportView.as_view(), name='report-overdue'),
     path('reports/inventory', InventoryReportView.as_view(), name='report-inventory'),
     path('reports/borrow-trends', BorrowTrendsView.as_view(), name='report-borrow-trends'),
+    path('reports/circulation-periods', CirculationPeriodReportsView.as_view(), name='report-circulation-periods'),
+    path('reports/export-excel', ExportReportsExcelView.as_view(), name='report-export-excel'),
 ]

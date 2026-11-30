@@ -176,6 +176,7 @@ export const ProfilePage: React.FC = () => {
                   <img
                     src={user?.avatar || '/student-avatar.png'}
                     alt={user?.full_name || 'Ảnh bạn đọc'}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = '/student-avatar.png';

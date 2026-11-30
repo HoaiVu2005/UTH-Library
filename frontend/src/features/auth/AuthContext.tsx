@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+<<<<<<< HEAD
 import { api, setAccessToken, getAccessToken, setRefreshToken, getRefreshToken } from '@/lib/api';
 import { markFreshChatOnLogin } from '@/components/ui/aiChatStorage';
+=======
+import { api, setAccessToken, getAccessToken, setRefreshToken } from '@/lib/api';
+>>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
 
 export interface UserSummary {
   id: number;
@@ -66,10 +70,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // If profile fails, check if refresh token can recover it
       try {
-        const fallbackRefreshToken = getRefreshToken();
         const refreshRes = await api.post<{
           data: { access_token: string; refresh_token?: string; user: UserSummary };
-        }>('/auth/refresh', fallbackRefreshToken ? { refresh_token: fallbackRefreshToken } : {});
+        }>('/auth/refresh', {});
         setAccessToken(refreshRes.data.data.access_token);
         if (refreshRes.data.data.refresh_token) {
           setRefreshToken(refreshRes.data.data.refresh_token);
@@ -114,10 +117,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch {
           // If profile fails (e.g. access token expired), perform silent refresh
           try {
-            const fallbackRefreshToken = getRefreshToken();
             const refreshRes = await api.post<{
               data: { access_token: string; refresh_token?: string; user: UserSummary };
-            }>('/auth/refresh', fallbackRefreshToken ? { refresh_token: fallbackRefreshToken } : {});
+            }>('/auth/refresh', {});
             setAccessToken(refreshRes.data.data.access_token);
             if (refreshRes.data.data.refresh_token) {
               setRefreshToken(refreshRes.data.data.refresh_token);
@@ -141,10 +143,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // If no access token in localStorage, attempt silent refresh via cookie / stored refresh token
       try {
-        const fallbackRefreshToken = getRefreshToken();
         const res = await api.post<{
           data: { access_token: string; refresh_token?: string; user: UserSummary };
-        }>('/auth/refresh', fallbackRefreshToken ? { refresh_token: fallbackRefreshToken } : {});
+        }>('/auth/refresh', {});
         setAccessToken(res.data.data.access_token);
         if (res.data.data.refresh_token) {
           setRefreshToken(res.data.data.refresh_token);
@@ -193,8 +194,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
-      const fallbackRefreshToken = getRefreshToken();
-      await api.post('/auth/logout', fallbackRefreshToken ? { refresh_token: fallbackRefreshToken } : {});
+      await api.post('/auth/logout', {});
     } finally {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('uth_has_session');

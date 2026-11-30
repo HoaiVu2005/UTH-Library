@@ -34,8 +34,8 @@ export interface QRFinePaymentModalProps {
   onSuccess?: () => void;
 }
 
-// Sacombank Account details provided by User
-const BANK_INFO = {
+// Default Sacombank Account details as resilient fallback
+const DEFAULT_BANK_INFO = {
   bankId: 'sacombank', // Sacombank (BIN: 970403)
   bankName: 'Sacombank (STB)',
   branch: 'Ngân hàng TMCP Sài Gòn Thương Tín',
@@ -55,6 +55,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
   patronName,
   onSuccess,
 }) => {
+  const [bankInfo, setBankInfo] = useState(DEFAULT_BANK_INFO);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [localQrDataUrl, setLocalQrDataUrl] = useState<string>('');
   const [imageError, setImageError] = useState<boolean>(false);
@@ -67,6 +68,29 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Fetch dynamic bank account settings from backend if available
+  useEffect(() => {
+    let isCurrent = true;
+    api
+      .get<{ data: { bank_info?: Record<string, string> } }>('/system-config')
+      .then((res) => {
+        const info = res.data?.data?.bank_info;
+        if (info && (info.account_number || info.accountNumber) && isCurrent) {
+          setBankInfo({
+            bankId: info.bank_id || info.bankId || DEFAULT_BANK_INFO.bankId,
+            bankName: info.bank_name || info.bankName || DEFAULT_BANK_INFO.bankName,
+            branch: info.branch || DEFAULT_BANK_INFO.branch,
+            accountNumber: info.account_number || info.accountNumber || DEFAULT_BANK_INFO.accountNumber,
+            accountName: info.account_name || info.accountName || DEFAULT_BANK_INFO.accountName,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
   }, []);
 
   // Lock body scroll when modal is active
@@ -87,9 +111,9 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
     : `UTH ${patronCardCode || 'BAN_DOC'} PHAT ${fineId || ''}`.trim();
 
   // Dynamic VietQR Napas 24/7 API
-  const vietQrUrl = `https://img.vietqr.io/image/${BANK_INFO.bankId}-${BANK_INFO.accountNumber}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(
+  const vietQrUrl = `https://img.vietqr.io/image/${bankInfo.bankId}-${bankInfo.accountNumber}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(
     transferContent
-  )}&accountName=${encodeURIComponent(BANK_INFO.accountName)}`;
+  )}&accountName=${encodeURIComponent(bankInfo.accountName)}`;
 
   // Reset state when modal opens
   useEffect(() => {
@@ -103,7 +127,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
   // Generate fallback local QR code using QRCode library
   useEffect(() => {
     if (isOpen && amount > 0) {
-      const rawPayload = `247|${BANK_INFO.bankId}|${BANK_INFO.accountNumber}|${amount}|${transferContent}|${BANK_INFO.accountName}`;
+      const rawPayload = `247|${bankInfo.bankId}|${bankInfo.accountNumber}|${amount}|${transferContent}|${bankInfo.accountName}`;
       QRCode.toDataURL(rawPayload, {
         width: 280,
         margin: 1,
@@ -115,7 +139,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
         .then((url) => setLocalQrDataUrl(url))
         .catch((err) => console.error('Failed to generate local QR', err));
     }
-  }, [isOpen, amount, transferContent]);
+  }, [isOpen, amount, transferContent, bankInfo]);
 
   // Real-time Bank Polling: checks every 2s if the bank received the money
   useEffect(() => {
@@ -180,7 +204,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
   const handleDownloadQR = () => {
     const link = document.createElement('a');
     link.href = imageError ? localQrDataUrl : vietQrUrl;
-    link.download = `VietQR_Sacombank_${BANK_INFO.accountNumber}.png`;
+    link.download = `VietQR_${bankInfo.bankId}_${bankInfo.accountNumber}.png`;
     link.target = '_blank';
     document.body.appendChild(link);
     link.click();
@@ -296,7 +320,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
               </div>
               <div className="flex justify-between items-center text-slate-500">
                 <span>Tài khoản nhận:</span>
-                <span className="font-medium text-slate-800">{BANK_INFO.accountNumber} (Sacombank)</span>
+                <span className="font-medium text-slate-800">{bankInfo.accountNumber} ({bankInfo.bankName})</span>
               </div>
               <div className="pt-2.5 border-t border-slate-200/60 flex justify-between items-center text-emerald-700 font-semibold">
                 <span className="flex items-center gap-1.5">
@@ -425,7 +449,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
                   {/* Row 2: Bank Name */}
                   <div className="py-2 flex items-center justify-between">
                     <span className="text-slate-500">Ngân hàng thụ hưởng:</span>
-                    <span className="font-medium text-slate-800">{BANK_INFO.bankName}</span>
+                    <span className="font-medium text-slate-800">{bankInfo.bankName}</span>
                   </div>
 
                   {/* Row 3: Account Number with Copy */}
@@ -433,12 +457,12 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
                     <div>
                       <span className="text-slate-500 block text-[10.5px]">Số tài khoản</span>
                       <span className="font-bold text-sm font-mono text-slate-900 tracking-wider">
-                        {BANK_INFO.accountNumber}
+                        {bankInfo.accountNumber}
                       </span>
                     </div>
                     <button
                       type="button"
-                      onClick={() => copyToClipboard(BANK_INFO.accountNumber, 'Số tài khoản')}
+                      onClick={() => copyToClipboard(bankInfo.accountNumber, 'Số tài khoản')}
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-[#008B8B] hover:text-[#006F70] bg-teal-50 hover:bg-teal-100 px-2 py-0.5 rounded transition-colors"
                     >
                       {copiedField === 'Số tài khoản' ? (
@@ -458,7 +482,7 @@ export const QRFinePaymentModal: React.FC<QRFinePaymentModalProps> = ({
                   {/* Row 4: Account Name */}
                   <div className="py-2 flex items-center justify-between">
                     <span className="text-slate-500">Chủ tài khoản:</span>
-                    <span className="font-semibold text-slate-800">{BANK_INFO.accountName}</span>
+                    <span className="font-semibold text-slate-800">{bankInfo.accountName}</span>
                   </div>
 
                   {/* Row 5: Transfer Description (Syntax) */}

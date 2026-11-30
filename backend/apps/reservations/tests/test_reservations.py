@@ -150,11 +150,24 @@ def test_cancel_ready_reservation_counts_noshow(setup_data):
     u1 = setup_data['u1']
     book = setup_data['book']
 
+    # 1. Hủy ngay trong thời gian ân hạn hoặc khi chưa đem ra quầy -> không bị tính no-show
     res = create_reservation(user=u1, book_id=book.id)
     assert res.status == ReservationStatus.READY
     cancelled = cancel_reservation(res.id, u1)
     assert cancelled.status == ReservationStatus.CANCELLED
-    assert cancelled.no_show_counted is True
+    assert cancelled.no_show_counted is False
+
+    # 2. Hủy sau khi thủ thư đã đem ra quầy và đã hết 1 tiếng ân hạn -> tính 1 no-show
+    res2 = create_reservation(user=u1, book_id=book.id)
+    assert res2.status == ReservationStatus.READY
+    res2.is_placed_at_desk = True
+    res2.created_at = timezone.now() - timedelta(hours=2)
+    res2.save(update_fields=['is_placed_at_desk', 'created_at'])
+
+    cancelled2 = cancel_reservation(res2.id, u1)
+    assert cancelled2.status == ReservationStatus.CANCELLED
+    assert cancelled2.no_show_counted is True
+
     # Copy was freed
     setup_data['copy1'].refresh_from_db()
     assert setup_data['copy1'].status in [CopyStatus.AVAILABLE, CopyStatus.RESERVED_HOLD]
@@ -234,3 +247,18 @@ def test_cron_idempotency(setup_data):
     call_command('send_due_reminders')
     second_notifs = Notification.objects.filter(user=u1, type=NotificationType.DUE_SOON).count()
     assert second_notifs == 1
+
+def test_confirm_desk_placement(setup_data):
+    from apps.reservations.services import confirm_desk_placement
+    u1 = setup_data['u1']
+    admin_user = User.objects.create(username='admin_test_res', role=UserRole.ADMIN)
+    book = setup_data['book']
+
+    res = create_reservation(user=u1, book_id=book.id)
+    assert res.status == ReservationStatus.READY
+    assert res.is_placed_at_desk is False
+
+    updated_res = confirm_desk_placement(reservation_id=res.id, admin_user=admin_user)
+    assert updated_res.is_placed_at_desk is True
+    assert updated_res.desk_placed_at is not None
+    assert updated_res.hold_expires_at is not None

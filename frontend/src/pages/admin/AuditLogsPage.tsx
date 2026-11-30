@@ -210,13 +210,13 @@ export const AuditLogsPage: React.FC = () => {
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50/90 text-gray-500 text-[11px] font-semibold uppercase tracking-wider">
-                  <TableHead className="w-40">Thời gian</TableHead>
-                  <TableHead className="w-56">Người thực hiện</TableHead>
-                  <TableHead>Hành động</TableHead>
-                  <TableHead className="w-36">Đối tượng</TableHead>
-                  <TableHead className="w-24">Mã ID</TableHead>
-                  <TableHead className="w-32">Địa chỉ IP</TableHead>
-                  <TableHead className="w-24 text-right">Chi tiết</TableHead>
+                  <TableHead className="w-40 whitespace-nowrap">Thời gian</TableHead>
+                  <TableHead className="w-56 whitespace-nowrap">Người thực hiện</TableHead>
+                  <TableHead className="whitespace-nowrap min-w-[140px]">Hành động</TableHead>
+                  <TableHead className="w-36 whitespace-nowrap">Đối tượng</TableHead>
+                  <TableHead className="w-24 whitespace-nowrap">Mã ID</TableHead>
+                  <TableHead className="w-32 whitespace-nowrap">Địa chỉ IP</TableHead>
+                  <TableHead className="w-24 text-right whitespace-nowrap">Chi tiết</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,17 +225,17 @@ export const AuditLogsPage: React.FC = () => {
 
                   return (
                     <TableRow key={log.id} className="hover:bg-teal-50/15 transition-colors">
-                      <TableCell className="font-mono text-gray-500 text-xs">
+                      <TableCell className="font-mono text-gray-500 text-xs whitespace-nowrap">
                         {format(new Date(log.created_at), 'dd/MM/yyyy HH:mm:ss')}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap min-w-[200px]">
                         {log.user ? (
                           <div className="flex items-center gap-2.5">
                             <div className="w-7 h-7 rounded-full bg-teal-50 text-brand font-bold text-xs flex items-center justify-center shrink-0 border border-teal-200/70">
                               {firstChar}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-medium text-gray-800 text-xs truncate">{log.user.full_name}</p>
+                              <p className="font-medium text-gray-800 text-xs truncate max-w-[140px]">{log.user.full_name}</p>
                               <p className="text-[11px] text-gray-500 font-mono mt-0.5">{log.user.card_code}</p>
                             </div>
                           </div>
@@ -243,15 +243,15 @@ export const AuditLogsPage: React.FC = () => {
                           <span className="text-gray-400 text-xs italic">Hệ thống (Cron/System)</span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200 shadow-2xs inline-block">
+                      <TableCell className="whitespace-nowrap min-w-[140px]">
+                        <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200 shadow-2xs inline-block whitespace-nowrap select-all break-keep">
                           {log.action}
                         </span>
                       </TableCell>
-                      <TableCell className="font-medium text-gray-800 text-xs">{log.entity_type || '—'}</TableCell>
-                      <TableCell className="font-mono text-gray-400 text-xs">#{log.entity_id || '—'}</TableCell>
-                      <TableCell className="font-mono text-gray-500 text-xs">{log.ip_address || '127.0.0.1'}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="font-medium text-gray-800 text-xs whitespace-nowrap">{log.entity_type || '—'}</TableCell>
+                      <TableCell className="font-mono text-gray-400 text-xs whitespace-nowrap">#{log.entity_id || '—'}</TableCell>
+                      <TableCell className="font-mono text-gray-500 text-xs whitespace-nowrap">{log.ip_address || '127.0.0.1'}</TableCell>
+                      <TableCell className="text-right whitespace-nowrap">
                         <Button
                           variant="ghost"
                           size="xs"

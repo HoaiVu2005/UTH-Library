@@ -40,20 +40,17 @@ export const getAccessToken = (): string | null => {
   return currentAccessToken;
 };
 
-export const setRefreshToken = (token: string | null) => {
+// OWASP Security: Refresh tokens are managed exclusively via HttpOnly Cookies
+// to protect against XSS token exfiltration attacks.
+export const setRefreshToken = (_token: string | null) => {
   if (typeof window !== 'undefined') {
-    if (token) {
-      localStorage.setItem(STORAGE_KEY_REFRESH, token);
-    } else {
-      localStorage.removeItem(STORAGE_KEY_REFRESH);
-    }
+    // Purge any legacy token stored in localStorage
+    localStorage.removeItem(STORAGE_KEY_REFRESH);
   }
 };
 
 export const getRefreshToken = (): string | null => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem(STORAGE_KEY_REFRESH);
-  }
+  // Rely purely on secure HttpOnly cookie sent via withCredentials: true
   return null;
 };
 
@@ -88,7 +85,22 @@ api.interceptors.response.use(
     if (isAuthError) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
+          const timer = setTimeout(() => {
+            const index = failedQueue.findIndex((item) => item.resolve === resolve);
+            if (index !== -1) failedQueue.splice(index, 1);
+            reject(new Error('Token refresh queue timeout'));
+          }, 12000);
+
+          failedQueue.push({
+            resolve: (token?: unknown) => {
+              clearTimeout(timer);
+              resolve(token);
+            },
+            reject: (err?: unknown) => {
+              clearTimeout(timer);
+              reject(err);
+            },
+          });
         })
           .then((token) => {
             originalRequest.headers.Authorization = `Bearer ${token}`;
@@ -101,13 +113,12 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const fallbackRefreshToken = getRefreshToken();
         const refreshRes = await axios.post<{
           data: { access_token: string; refresh_token?: string };
         }>(
           '/api/v1/auth/refresh',
-          fallbackRefreshToken ? { refresh_token: fallbackRefreshToken } : {},
-          { withCredentials: true }
+          {},
+          { withCredentials: true, timeout: 10000 }
         );
         const newToken = refreshRes.data.data.access_token;
         setAccessToken(newToken);

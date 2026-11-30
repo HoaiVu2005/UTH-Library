@@ -96,6 +96,13 @@ export const SuggestionsReviewPage: React.FC = () => {
   const [pageSize, setPageSize] = useState<number>(10);
   const [totalRecords, setTotalRecords] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [counts, setCounts] = useState<{ [key: string]: number }>({
+    pending: 0,
+    approved: 0,
+    received: 0,
+    rejected: 0,
+    all: 0,
+  });
   const [dateFilter, setDateFilter] = useState<{ preset: DatePreset; customDate?: string }>({
     preset: 'all',
   });
@@ -188,6 +195,9 @@ export const SuggestionsReviewPage: React.FC = () => {
       setSuggestions(res.data?.data || []);
       setTotalRecords(res.data?.meta?.total || res.data?.data?.length || 0);
       setTotalPages(res.data?.meta?.total_pages || 1);
+      if (res.data?.counts) {
+        setCounts(res.data.counts);
+      }
     } catch (err) {
       console.error('Failed to fetch suggestions for admin', err);
     } finally {
@@ -435,96 +445,37 @@ export const SuggestionsReviewPage: React.FC = () => {
         <CardContent className="p-4 space-y-3">
           {/* Segmented Filter Tabs & Date Filter */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Chờ duyệt */}
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter('pending');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-                  statusFilter === 'pending'
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs font-bold'
-                    : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
-                )}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Chờ duyệt</span>
-              </button>
-
-              {/* Đã duyệt */}
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter('approved');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-                  statusFilter === 'approved'
-                    ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs font-bold'
-                    : 'bg-blue-50/60 text-blue-700 border-blue-200/80 hover:bg-blue-100/70'
-                )}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Đã duyệt mua</span>
-              </button>
-
-              {/* Đã nhập kho */}
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter('received');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-                  statusFilter === 'received'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold'
-                    : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
-                )}
-              >
-                <PackageCheck className="w-3.5 h-3.5" />
-                <span>Đã nhập kho</span>
-              </button>
-
-              {/* Đã từ chối */}
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter('rejected');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-                  statusFilter === 'rejected'
-                    ? 'bg-red-50 text-red-600 border-red-300 shadow-2xs font-bold'
-                    : 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70'
-                )}
-              >
-                <XCircle className="w-3.5 h-3.5" />
-                <span>Đã từ chối</span>
-              </button>
-
-              {/* Tất cả */}
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter('');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-                  statusFilter === ''
-                    ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold'
-                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
-                )}
-              >
-                <Layers className="w-3.5 h-3.5 text-slate-500" />
-                <span>Tất cả</span>
-              </button>
+            {/* Status Filter Tabs - Synchronized Segmented Pill Bar */}
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+              {[
+                { key: 'pending', label: 'Chờ duyệt', icon: Clock, count: counts.pending },
+                { key: 'approved', label: 'Đã duyệt mua', icon: CheckCircle2, count: counts.approved },
+                { key: 'received', label: 'Đã nhập kho', icon: PackageCheck, count: counts.received },
+                { key: 'rejected', label: 'Đã từ chối', icon: XCircle, count: counts.rejected },
+                { key: '', label: 'Tất cả', icon: Layers, count: counts.all },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = statusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(tab.key);
+                      setPage(1);
+                    }}
+                    className={cn(
+                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                      isActive
+                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    )}
+                  >
+                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
+                    <span>{tab.label} ({tab.count})</span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Date Filter */}
@@ -670,19 +621,19 @@ export const SuggestionsReviewPage: React.FC = () => {
             <Table containerClassName="border-0 shadow-none rounded-none">
               <TableHeader>
                 <TableRow className="bg-gray-50/90 text-gray-500 text-[11px] font-semibold uppercase tracking-wider">
-                  <TableHead className="w-16">Mã</TableHead>
-                  <TableHead>Tài liệu đề xuất</TableHead>
-                  <TableHead className="w-28 text-center">
+                  <TableHead className="w-20 whitespace-nowrap">Mã</TableHead>
+                  <TableHead className="whitespace-nowrap min-w-[200px]">Tài liệu đề xuất</TableHead>
+                  <TableHead className="w-28 text-center whitespace-nowrap">
                     <div className="flex items-center justify-center gap-1">
                       <Flame className="w-3.5 h-3.5 text-orange-500" />
                       <span>Ủng hộ</span>
                     </div>
                   </TableHead>
-                  <TableHead className="w-56">Người đề xuất</TableHead>
-                  <TableHead className="w-56">Lý do & Khoa</TableHead>
-                  <TableHead className="w-32 text-center">Trạng thái</TableHead>
-                  <TableHead className="w-44">Phản hồi</TableHead>
-                  <TableHead className="w-20 text-center">Thao tác</TableHead>
+                  <TableHead className="w-56 whitespace-nowrap">Người đề xuất</TableHead>
+                  <TableHead className="w-56 whitespace-nowrap">Lý do & Khoa</TableHead>
+                  <TableHead className="w-32 text-center whitespace-nowrap">Trạng thái</TableHead>
+                  <TableHead className="w-44 whitespace-nowrap">Phản hồi</TableHead>
+                  <TableHead className="w-20 text-center whitespace-nowrap">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -692,20 +643,22 @@ export const SuggestionsReviewPage: React.FC = () => {
 
                   return (
                     <TableRow key={s.id} className="hover:bg-teal-50/15 transition-colors">
-                      {/* ID */}
-                      <TableCell className="font-mono text-gray-400 text-xs">
-                        <div>#{s.id}</div>
-                        {isDateToday(s.created_at) && (
-                          <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs whitespace-nowrap">
-                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                            Hôm nay
-                          </span>
-                        )}
+                      {/* ID + Hôm nay on single line */}
+                      <TableCell className="font-mono text-gray-400 text-xs whitespace-nowrap pl-4">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
+                          <span>#{s.id}</span>
+                          {isDateToday(s.created_at) && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs whitespace-nowrap shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                              Hôm nay
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
 
                       {/* Title & Author */}
-                      <TableCell className="max-w-xs">
-                        <p className="font-bold text-gray-800 text-xs line-clamp-2" title={s.book_title}>
+                      <TableCell className="min-w-[200px] max-w-xs">
+                        <p className="font-semibold text-slate-800 text-xs line-clamp-2" title={s.book_title}>
                           {s.book_title}
                         </p>
                         {s.author && <p className="text-[11px] text-gray-500 mt-0.5">Tác giả: {s.author}</p>}
@@ -731,7 +684,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                       </TableCell>
 
                       {/* Patron */}
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap min-w-[200px]">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="w-7 h-7 rounded-full bg-teal-50 text-brand font-bold text-xs flex items-center justify-center shrink-0 border border-teal-200/70 overflow-hidden">
@@ -739,6 +692,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                                 <img
                                   src={s.user.avatar}
                                   alt={s.user.full_name}
+                                  referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
                                     (e.currentTarget as HTMLElement).style.display = 'none';
@@ -748,7 +702,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                               <span className={s.user?.avatar ? 'hidden' : ''}>{firstChar}</span>
                             </div>
                             <div className="min-w-0">
-                              <p className="font-medium text-gray-800 text-xs truncate" title={s.user?.full_name}>
+                              <p className="font-medium text-gray-800 text-xs truncate max-w-[130px]" title={s.user?.full_name}>
                                 {s.user?.full_name}
                               </p>
                               <p className="font-mono text-[11px] text-gray-500 mt-0.5">{s.user?.card_code}</p>
@@ -756,7 +710,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                           </div>
                           <span
                             className={cn(
-                              'px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 select-none shadow-2xs',
+                              'px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 select-none shadow-2xs whitespace-nowrap break-keep',
                               roleAbbr === 'GV'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                 : roleAbbr === 'AD'
@@ -771,7 +725,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                       </TableCell>
 
                       {/* Reason & Department */}
-                      <TableCell className="max-w-xs">
+                      <TableCell className="min-w-[180px] max-w-xs">
                         <p className="text-gray-700 line-clamp-2 text-xs">{s.reason}</p>
                         {s.department && (
                           <span className="inline-flex items-center gap-1 text-[10px] text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded mt-1 border border-gray-100">
@@ -782,7 +736,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                       </TableCell>
 
                       {/* Status */}
-                      <TableCell className="text-center">
+                      <TableCell className="text-center whitespace-nowrap min-w-[120px]">
                         <Badge
                           variant={
                             s.status === 'received'
@@ -794,16 +748,17 @@ export const SuggestionsReviewPage: React.FC = () => {
                               : 'warning'
                           }
                           size="sm"
+                          className="whitespace-nowrap break-keep inline-flex items-center"
                         >
                           {s.status_display}
                         </Badge>
                       </TableCell>
 
                       {/* Review Note */}
-                      <TableCell className="max-w-xs text-gray-600 text-xs">{s.review_note || '—'}</TableCell>
+                      <TableCell className="min-w-[150px] max-w-xs text-gray-600 text-xs">{s.review_note || '—'}</TableCell>
 
                       {/* Actions */}
-                      <TableCell className="text-center relative">
+                      <TableCell className="text-center whitespace-nowrap min-w-[80px] relative">
                         {s.status === 'pending' ? (
                           <ActionMenu
                             title={`Đề xuất #${s.id}`}
@@ -1126,7 +1081,7 @@ export const SuggestionsReviewPage: React.FC = () => {
                               <Calendar className="w-4.5 h-4.5 text-brand" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="font-bold text-gray-800 text-xs sm:text-sm line-clamp-1">{camp.title}</p>
+                              <p className="font-semibold text-slate-800 text-xs sm:text-[13px] line-clamp-1">{camp.title}</p>
                               {camp.description ? (
                                 <p className="text-xs text-gray-500 line-clamp-2 mt-0.5 leading-snug">{camp.description}</p>
                               ) : (

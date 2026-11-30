@@ -17,6 +17,7 @@ from .services import (
     cancel_reservation,
     advance_reservation,
     expire_stale_reservations,
+    confirm_desk_placement,
 )
 
 class CreateReservationView(APIView):
@@ -36,9 +37,9 @@ class CreateReservationView(APIView):
         reservation = create_reservation(user=request.user, book_id=book_id, request=request)
 
         msg = (
-            'Mượn sách thành công! Sách đang được giữ cho bạn tại Quầy lưu thông trong 3 ngày.'
+            'Đặt trước thành công! Sách đang được thủ thư chuẩn bị và chuyển ra Quầy lưu thông.'
             if reservation.status == 'ready'
-            else f'Mượn sách thành công! Bạn đã được thêm vào hàng chờ (Vị trí #{reservation.queue_position}).'
+            else f'Đặt trước thành công! Bạn đã được thêm vào hàng chờ (Vị trí #{reservation.queue_position}).'
         )
 
         return Response({
@@ -93,13 +94,25 @@ class CancelReservationView(APIView):
 
     def delete(self, request, pk):
         cancelled = cancel_reservation(reservation_id=pk, user=request.user, request=request)
-        msg = 'Hủy yêu cầu mượn sách thành công.'
+        msg = 'Hủy yêu cầu đặt trước thành công.'
         if cancelled.no_show_counted:
-          msg += ' Chú ý: Việc hủy sách khi đã sẵn sàng nhận tính là 1 lần no-show.'
+            msg += ' Lưu ý: Việc hủy sách khi đã có sẵn tại quầy và quá thời gian ân hạn 1 tiếng đã bị tính 1 lần vi phạm (no-show).'
+        else:
+            msg += ' Yêu cầu được hủy hợp lệ trước khi sách đem ra quầy (hoặc trong 1 tiếng ân hạn), bạn không bị tính vi phạm.'
 
         return Response({
             'detail': msg,
             'data': ReservationSerializer(cancelled).data
+        }, status=status.HTTP_200_OK)
+
+class ConfirmDeskPlacementView(APIView):
+    permission_classes = [IsAdminUserRole]
+
+    def post(self, request, pk):
+        reservation = confirm_desk_placement(reservation_id=pk, admin_user=request.user, request=request)
+        return Response({
+            'detail': f'Đã xác nhận để sách "{reservation.book.title}" tại quầy thành công. Thời hạn giữ 3 ngày bắt đầu được tính.',
+            'data': ReservationSerializer(reservation).data
         }, status=status.HTTP_200_OK)
 
 class ReservationListView(APIView):
@@ -163,7 +176,16 @@ class ReservationListView(APIView):
         paginator = StandardPagination()
         page_records = paginator.paginate_queryset(queryset, request)
         serializer = ReservationSerializer(page_records, many=True)
-        return paginator.get_paginated_response(serializer.data)
+        resp = paginator.get_paginated_response(serializer.data)
+        base_res = Reservation.objects.all()
+        resp.data['counts'] = {
+            'ready': base_res.filter(status='ready').count(),
+            'pending': base_res.filter(status='pending').count(),
+            'fulfilled': base_res.filter(status='fulfilled').count(),
+            'expired': base_res.filter(status='expired').count(),
+            'all': base_res.count(),
+        }
+        return resp
 
 class AdvanceReservationView(APIView):
     permission_classes = [IsAdminUserRole]

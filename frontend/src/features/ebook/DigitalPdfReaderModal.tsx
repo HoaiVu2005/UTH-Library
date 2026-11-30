@@ -67,6 +67,7 @@ interface DigitalPdfReaderModalProps {
   isOpen: boolean;
   onClose: () => void;
   onProgressUpdated?: (page: number, percent: number) => void;
+  initialPage?: number;
 }
 
 type ReaderTheme = 'light' | 'sepia' | 'dark';
@@ -293,6 +294,7 @@ export const DigitalPdfReaderModal: React.FC<DigitalPdfReaderModalProps> = ({
   isOpen,
   onClose,
   onProgressUpdated,
+  initialPage,
 }) => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
@@ -395,11 +397,18 @@ export const DigitalPdfReaderModal: React.FC<DigitalPdfReaderModalProps> = ({
         setViewMode('single');
       }
 
-      const initPage = sData.current_page > 0 && sData.current_page <= doc.numPages ? sData.current_page : 1;
+      let initPage = 1;
+      if (initialPage && initialPage > 0 && initialPage <= doc.numPages) {
+        initPage = initialPage;
+      } else if (sData.current_page > 0 && sData.current_page <= doc.numPages) {
+        initPage = sData.current_page;
+      }
       setCurrentPage(initPage);
       setPageInput(String(initPage));
 
-      if (initPage > 1) {
+      if (initialPage && initialPage > 0) {
+        toast.info(`UTHie AI: Mở tài liệu tại Trang ${initPage} theo nguồn trích dẫn.`);
+      } else if (initPage > 1) {
         toast.info(`Chào bạn! Đang mở tiếp tục từ trang ${initPage}`);
       }
 
@@ -440,6 +449,21 @@ export const DigitalPdfReaderModal: React.FC<DigitalPdfReaderModalProps> = ({
       initSessionAndLoadPdf();
     }
   }, [isOpen, documentId, initSessionAndLoadPdf]);
+
+  // Nhảy trực tiếp đến trang trích dẫn khi initialPage thay đổi
+  useEffect(() => {
+    if (isOpen && initialPage && initialPage > 0 && numPages > 0 && pdfDoc) {
+      const target = Math.max(1, Math.min(numPages, initialPage));
+      setCurrentPage(target);
+      setPageInput(String(target));
+      if (viewMode === 'continuous') {
+        const el = document.getElementById(`pdf-page-${target}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+  }, [isOpen, initialPage, numPages, pdfDoc, viewMode]);
 
   // 2. Stopwatch đếm thời gian
   useEffect(() => {

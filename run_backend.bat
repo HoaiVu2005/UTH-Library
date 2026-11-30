@@ -18,6 +18,18 @@ if not errorlevel 1 (
 
 :: 2. Neu chua chay, bat dau khoi dong PostgreSQL
 echo [..] Dang khoi dong Database PostgreSQL (cong 5433)...
+net start UTH_PostgreSQL >nul 2>&1
+"%PG_BIN%\pg_isready.exe" -h 127.0.0.1 -p 5433 -U postgres >nul 2>&1
+if not errorlevel 1 (
+    echo [OK] Windows Service UTH_PostgreSQL da khoi dong thanh cong!
+    goto start_django
+)
+
+if exist "%PG_DATA%\postmaster.pid" (
+    echo [..] Phat hien file khoa postmaster.pid cu, dang tu dong giai phong...
+    del /f /q "%PG_DATA%\postmaster.pid" >nul 2>&1
+)
+
 "%PG_BIN%\pg_ctl.exe" -D "%PG_DATA%" -o "-p 5433" start >nul 2>&1
 
 :: 3. Cho Database hoan tat khoi dong va chap nhan ket noi

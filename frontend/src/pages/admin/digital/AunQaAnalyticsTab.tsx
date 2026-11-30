@@ -290,32 +290,32 @@ export const AunQaAnalyticsTab: React.FC = () => {
         <Table>
           <TableHeader>
             <TableRow className="bg-gray-50/80 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-              <TableHead className="w-40">Thời gian</TableHead>
-              <TableHead className="w-48">Người thực hiện</TableHead>
-              <TableHead className="w-36 text-center">Thao tác</TableHead>
-              <TableHead>Tài liệu</TableHead>
-              <TableHead>Lý do / Ghi chú kiểm toán</TableHead>
+              <TableHead className="w-40 whitespace-nowrap">Thời gian</TableHead>
+              <TableHead className="w-48 whitespace-nowrap">Người thực hiện</TableHead>
+              <TableHead className="w-40 text-center whitespace-nowrap">Thao tác</TableHead>
+              <TableHead className="whitespace-nowrap min-w-[200px]">Tài liệu</TableHead>
+              <TableHead className="whitespace-nowrap">Lý do / Ghi chú kiểm toán</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {recentLogs.map((log: any) => (
               <TableRow key={log.id} className="hover:bg-teal-50/20 transition-colors">
-                <TableCell className="text-gray-400 font-mono text-[11px]">
+                <TableCell className="text-gray-400 font-mono text-[11px] whitespace-nowrap">
                   {new Date(log.created_at).toLocaleString('vi-VN')}
                 </TableCell>
-                <TableCell className="font-bold text-xs text-gray-800">
+                <TableCell className="font-bold text-xs text-gray-800 whitespace-nowrap">
                   {log.actor_full_name}
                 </TableCell>
-                <TableCell className="text-center">
+                <TableCell className="text-center whitespace-nowrap min-w-[150px]">
                   <span
-                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap select-none break-keep shrink-0 shadow-2xs ${
                       log.action === 'approve'
-                        ? 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                         : log.action === 'reject'
-                        ? 'bg-rose-100 text-rose-800'
+                        ? 'bg-rose-100 text-rose-800 border border-rose-300'
                         : log.action === 'disable'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-gray-100 text-gray-700'
+                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                        : 'bg-gray-100 text-gray-700 border border-gray-300'
                     }`}
                   >
                     {log.action_display}

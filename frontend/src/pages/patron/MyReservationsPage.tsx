@@ -57,6 +57,8 @@ interface ReservationItem {
   created_at: string;
   ready_at?: string;
   hold_expires_at?: string;
+  is_placed_at_desk?: boolean;
+  desk_placed_at?: string;
   cancel_reason?: string;
   no_show_counted?: boolean;
 }
@@ -80,6 +82,16 @@ const formatHoldExpiry = (dateStr?: string) => {
 const getDaysLeft = (dateStr?: string) => {
   if (!dateStr) return 3;
   return Math.max(0, getRemainingDays(dateStr));
+};
+
+const isWithinGracePeriod = (dateStr?: string) => {
+  if (!dateStr) return false;
+  try {
+    const d = new Date(dateStr).getTime();
+    return (Date.now() - d) <= 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
 };
 
 export const MyReservationsPage: React.FC = () => {
@@ -121,11 +133,12 @@ export const MyReservationsPage: React.FC = () => {
     if (!cancellingItem) return;
     try {
       setIsSubmitting(true);
-      await api.delete(`/reservations/${cancellingItem.id}`);
-      if (cancellingItem.status === 'ready') {
-        toast.warning('Đã hủy chờ nhận sách tại quầy.');
+      const res = await api.delete(`/reservations/${cancellingItem.id}`);
+      const isNoShow = res.data?.data?.no_show_counted;
+      if (isNoShow) {
+        toast.warning('Đã hủy đặt trước. Lượt này bị tính 1 lần vi phạm do sách đã có tại quầy và quá thời gian ân hạn.');
       } else {
-        toast.success('Đã hủy yêu cầu mượn sách.');
+        toast.success('Đã hủy yêu cầu đặt trước thành công (Không bị tính vi phạm).');
       }
       setCancellingItem(null);
       fetchReservations(false, true);
@@ -136,7 +149,7 @@ export const MyReservationsPage: React.FC = () => {
       broadcastRealtimeSync('dashboard');
       window.dispatchEvent(new CustomEvent('uth-refresh-notifications'));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || 'Không thể hủy yêu cầu mượn sách.');
+      toast.error(err.response?.data?.detail || 'Không thể hủy yêu cầu đặt trước.');
     } finally {
       setIsSubmitting(false);
     }
@@ -164,10 +177,10 @@ export const MyReservationsPage: React.FC = () => {
           <div>
             <h1 className="text-xl font-bold text-[#008B8B] tracking-tight flex items-center">
               <span className="text-orange-500 font-bold mr-2 select-none">&gt;</span>
-              <span>Mượn sách &amp; Chờ nhận sách</span>
+              <span>Đặt trước sách &amp; Chờ nhận tại quầy</span>
             </h1>
             <p className="text-xs text-gray-500 mt-0.5">
-              Theo dõi hàng chờ mượn sách và nhận sách chờ nhận sách tại quầy thủ thư UTH trong vòng 3 ngày làm việc
+              Theo dõi tình trạng vận chuyển sách ra quầy và thời hạn nhận sách đặt trước trong vòng 3 ngày làm việc
             </p>
           </div>
         </div>
@@ -204,9 +217,9 @@ export const MyReservationsPage: React.FC = () => {
           )}
         >
           <div className="space-y-0.5">
-            <span className="text-[11px] text-gray-500 font-medium block">Sẵn sàng nhận tại quầy</span>
+            <span className="text-[11px] text-gray-500 font-medium block">Sách đã đặt trước</span>
             <span className="text-xl font-bold text-brand">{activeReady.length}</span>
-            <span className="text-[11px] text-gray-400 block">Sách đang chờ nhận sách 3 ngày</span>
+            <span className="text-[11px] text-gray-400 block">Chờ vận chuyển &amp; Nhận tại quầy</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-teal-50 text-brand flex items-center justify-center shrink-0 shadow-2xs">
             <BookmarkCheck className="w-5 h-5" />
@@ -223,9 +236,9 @@ export const MyReservationsPage: React.FC = () => {
           )}
         >
           <div className="space-y-0.5">
-            <span className="text-[11px] text-gray-500 font-medium block">Hàng chờ mượn sách</span>
+            <span className="text-[11px] text-gray-500 font-medium block">Hàng chờ đặt trước</span>
             <span className="text-xl font-bold text-amber-600">{activePending.length}</span>
-            <span className="text-[11px] text-gray-400 block">Đang đợi hoàn trả</span>
+            <span className="text-[11px] text-gray-400 block">Đang đợi hoàn trả vào kho</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs">
             <Clock className="w-5 h-5" />
@@ -242,9 +255,9 @@ export const MyReservationsPage: React.FC = () => {
           )}
         >
           <div className="space-y-0.5">
-            <span className="text-[11px] text-gray-500 font-medium block">Lịch sử mượn sách</span>
+            <span className="text-[11px] text-gray-500 font-medium block">Lịch sử đặt trước</span>
             <span className="text-xl font-bold text-gray-700">{pastReservations.length}</span>
-            <span className="text-[11px] text-gray-400 block">Lượt đã hoàn tất</span>
+            <span className="text-[11px] text-gray-400 block">Lượt đã hoàn tất hoặc hủy</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-gray-50 text-gray-500 flex items-center justify-center shrink-0 shadow-2xs">
             <History className="w-5 h-5" />
@@ -264,7 +277,7 @@ export const MyReservationsPage: React.FC = () => {
           )}
         >
           <BookmarkCheck className="w-4 h-4 text-brand" />
-          <span>Sẵn sàng nhận tại quầy</span>
+          <span>Chờ nhận tại quầy</span>
           <span className={cn(
             'ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold',
             activeTab === 'ready' ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
@@ -283,7 +296,7 @@ export const MyReservationsPage: React.FC = () => {
           )}
         >
           <Clock className="w-4 h-4 text-amber-600" />
-          <span>Hàng chờ mượn sách</span>
+          <span>Hàng chờ đặt trước</span>
           <span className={cn(
             'ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold',
             activeTab === 'pending' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600'
@@ -302,7 +315,7 @@ export const MyReservationsPage: React.FC = () => {
           )}
         >
           <History className="w-4 h-4 text-gray-500" />
-          <span>Lịch sử mượn sách</span>
+          <span>Lịch sử đặt trước</span>
           <span className={cn(
             'ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold',
             activeTab === 'history' ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-600'
@@ -319,7 +332,7 @@ export const MyReservationsPage: React.FC = () => {
             <div className="bg-white border border-gray-200/80 rounded-2xl p-6 text-center shadow-xs">
               <EmptyState
                 title="Hiện không có sách nào đang chờ nhận tại quầy"
-                description="Khi sách bạn mượn sách được hoàn trả về thư viện, hệ thống sẽ tự động gán bản sao, giữ tại quầy 3 ngày và gửi thông báo cho bạn."
+                description="Khi bạn bấm đặt trước, sách sẽ được thủ thư chuẩn bị và chuyển ra quầy lưu thông giữ trong 3 ngày làm việc."
               />
             </div>
           ) : (
@@ -356,11 +369,18 @@ export const MyReservationsPage: React.FC = () => {
                       {/* Info & Shelf Location */}
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
-                            Sẵn sàng nhận tại quầy (Giữ 3 ngày)
-                          </span>
-                          {daysLeft <= 1 ? (
+                          {res.is_placed_at_desk ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
+                              Đã sẵn sàng nhận tại quầy (Giữ 3 ngày)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                              <Clock className="w-3 h-3 text-amber-600 animate-pulse" />
+                              Đang chờ vận chuyển ra quầy
+                            </span>
+                          )}
+                          {res.is_placed_at_desk && (daysLeft <= 1 ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                               <AlertTriangle className="w-3 h-3 text-rose-600" />
                               Hạn chót hôm nay!
@@ -370,7 +390,7 @@ export const MyReservationsPage: React.FC = () => {
                               <Clock className="w-3 h-3 text-brand" />
                               Còn {daysLeft} ngày
                             </span>
-                          )}
+                          ))}
                         </div>
 
                         <h3 className="text-sm font-bold text-gray-800 line-clamp-1" title={bookTitle}>
@@ -577,7 +597,7 @@ export const MyReservationsPage: React.FC = () => {
                                 {categoryName}
                               </span>
                             )}
-                            <p className="font-bold text-textPrimary text-xs sm:text-sm line-clamp-1 leading-snug">
+                            <p className="font-semibold text-textPrimary text-xs sm:text-[13px] line-clamp-1 leading-snug">
                               {bookTitle}
                             </p>
                             {res.copy_barcode && (
@@ -643,21 +663,44 @@ export const MyReservationsPage: React.FC = () => {
       )}
 
       {/* Cancel Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={Boolean(cancellingItem)}
-        title={cancellingItem?.status === 'ready' ? 'Hủy giữ sách tại quầy?' : 'Hủy xếp hàng chờ?'}
-        message={
-          cancellingItem?.status === 'ready'
-            ? `Sách "${cancellingItem.book?.title || cancellingItem.book_title || 'Tài liệu Thư viện'}" đang được giữ cho bạn tại quầy. Nếu hủy lúc này, lượt này sẽ bị ghi nhận 1 lần vi phạm do không đến nhận sách. Bạn có chắc chắn muốn hủy không?`
-            : `Bạn có chắc muốn rút khỏi hàng chờ cuốn "${cancellingItem?.book?.title || cancellingItem?.book_title || 'Tài liệu Thư viện'}" không?`
+      {(() => {
+        if (!cancellingItem) return null;
+        const isReady = cancellingItem.status === 'ready';
+        const isAtDesk = Boolean(cancellingItem.is_placed_at_desk);
+        const inGracePeriod = isWithinGracePeriod(cancellingItem.created_at);
+        const willIncurNoShow = isReady && isAtDesk && !inGracePeriod;
+        const bookTitle = cancellingItem.book?.title || cancellingItem.book_title || 'Tài liệu Thư viện';
+
+        let dialogTitle = 'Hủy yêu cầu đặt trước (Miễn phí)?';
+        let dialogMessage = `Bạn có chắc muốn rút khỏi hàng chờ cuốn "${bookTitle}" không? (Hành động này hoàn toàn miễn phí và không tính vi phạm).`;
+        let confirmBtnText = 'Xác nhận hủy';
+
+        if (willIncurNoShow) {
+          dialogTitle = 'Hủy đặt trước tại quầy (Sẽ tính 1 vi phạm)?';
+          dialogMessage = `Sách "${bookTitle}" đã được thủ thư đem tới quầy lưu thông. Do đã quá thời gian ân hạn (1 tiếng), nếu bạn hủy lúc này bạn sẽ bị tính là 1 lần vi phạm không đến nhận sách (đạt 3 lần sẽ bị tạm khóa quyền mượn 30 ngày). Bạn có chắc chắn muốn hủy không?`;
+          confirmBtnText = 'Vẫn xác nhận hủy';
+        } else if (isReady && inGracePeriod) {
+          dialogTitle = 'Hủy đặt trước trong thời gian ân hạn (Miễn phí)?';
+          dialogMessage = `Bạn đang hủy yêu cầu đặt trước cuốn "${bookTitle}" trong thời gian ân hạn 1 tiếng kể từ lúc đặt. Lần hủy này hoàn toàn MIỄN PHÍ và KHÔNG tính vi phạm. Bạn có chắc chắn muốn hủy?`;
+        } else if (isReady && !isAtDesk) {
+          dialogTitle = 'Hủy đặt trước đang chờ vận chuyển (Miễn phí)?';
+          dialogMessage = `Sách "${bookTitle}" đang trong quá trình chuẩn bị / vận chuyển và chưa được đem ra quầy lưu thông. Lần hủy này hoàn toàn MIỄN PHÍ và KHÔNG tính vi phạm. Bạn có chắc chắn muốn hủy?`;
         }
-        variant={cancellingItem?.status === 'ready' ? 'danger' : 'primary'}
-        confirmText="Xác nhận hủy"
-        cancelText="Đóng"
-        isLoading={isSubmitting}
-        onConfirm={handleConfirmCancel}
-        onCancel={() => setCancellingItem(null)}
-      />
+
+        return (
+          <ConfirmDialog
+            isOpen={Boolean(cancellingItem)}
+            title={dialogTitle}
+            message={dialogMessage}
+            variant={willIncurNoShow ? 'danger' : 'primary'}
+            confirmText={confirmBtnText}
+            cancelText="Đóng"
+            isLoading={isSubmitting}
+            onConfirm={handleConfirmCancel}
+            onCancel={() => setCancellingItem(null)}
+          />
+        );
+      })()}
     </div>
   );
 };

@@ -180,19 +180,19 @@ export const AdminDigitalLibraryPage: React.FC = () => {
   const getStatusBadge = (status: string, display: string) => {
     switch (status) {
       case 'published':
-        return <Badge variant="success">{display}</Badge>;
+        return <Badge variant="success" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
       case 'pending_approval':
-        return <Badge variant="warning">{display}</Badge>;
+        return <Badge variant="warning" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
       case 'draft':
-        return <Badge variant="neutral">{display}</Badge>;
+        return <Badge variant="neutral" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
       case 'rejected':
-        return <Badge variant="danger">{display}</Badge>;
+        return <Badge variant="danger" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
       case 'disabled':
-        return <Badge variant="danger">{display}</Badge>;
+        return <Badge variant="danger" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
       case 'archived':
-        return <Badge variant="neutral">{display}</Badge>;
+        return <Badge variant="neutral" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
       default:
-        return <Badge variant="neutral">{display}</Badge>;
+        return <Badge variant="neutral" className="whitespace-nowrap break-keep shrink-0">{display}</Badge>;
     }
   };
 
@@ -427,12 +427,12 @@ export const AdminDigitalLibraryPage: React.FC = () => {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-gray-50/80 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                    <TableHead>Học liệu số & Tác giả</TableHead>
-                    <TableHead className="w-48">Phân loại & Khoa</TableHead>
-                    <TableHead className="w-40">Phạm vi truy cập</TableHead>
-                    <TableHead className="w-36 text-center">Trạng thái</TableHead>
-                    <TableHead className="w-28 text-right">Lượt đọc</TableHead>
-                    <TableHead className="w-44 text-right">Thao tác nghiệp vụ</TableHead>
+                    <TableHead className="whitespace-nowrap min-w-[200px]">Học liệu số & Tác giả</TableHead>
+                    <TableHead className="w-48 whitespace-nowrap">Phân loại & Khoa</TableHead>
+                    <TableHead className="w-40 whitespace-nowrap">Phạm vi truy cập</TableHead>
+                    <TableHead className="w-36 text-center whitespace-nowrap">Trạng thái</TableHead>
+                    <TableHead className="w-28 text-right whitespace-nowrap">Lượt đọc</TableHead>
+                    <TableHead className="w-44 text-right whitespace-nowrap">Thao tác nghiệp vụ</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

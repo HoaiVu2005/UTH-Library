@@ -97,7 +97,16 @@ class FineListView(APIView):
         paginator = StandardPagination()
         page_records = paginator.paginate_queryset(queryset, request)
         serializer = FineSerializer(page_records, many=True)
-        return paginator.get_paginated_response(serializer.data)
+        resp = paginator.get_paginated_response(serializer.data)
+        base_fines = Fine.objects.all()
+        resp.data['counts'] = {
+            'all': base_fines.count(),
+            'unpaid': base_fines.filter(status='unpaid').count(),
+            'partial': base_fines.filter(status='partial').count(),
+            'paid': base_fines.filter(status='paid').count(),
+            'waived': base_fines.filter(status='waived').count(),
+        }
+        return resp
 
 class CollectFineView(APIView):
     permission_classes = [IsAdminUserRole]
@@ -319,10 +328,18 @@ class BankWebhookView(APIView):
     def post(self, request):
         data = request.data
 
-        # 1. Xác thực API Key từ SePay (nếu cấu hình)
-        configured_api_key = getattr(settings, 'SEPAY_API_KEY', '')
+        # 1. Xác thực API Key từ SePay
+        configured_api_key = str(getattr(settings, 'SEPAY_API_KEY', '') or '').strip()
+        auth_header = str(request.headers.get('Authorization', '') or '').strip()
+
+        # Ở môi trường production (hoặc khi SEPAY_API_KEY đã được cấu hình), bắt buộc xác thực hợp lệ
+        if not settings.DEBUG and not configured_api_key:
+            return Response(
+                {'success': False, 'message': 'Hệ thống chưa cấu hình SEPAY_API_KEY bảo mật cho Webhook.'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
         if configured_api_key:
-            auth_header = request.headers.get('Authorization', '')
             expected = f"Apikey {configured_api_key}".strip()
             if auth_header != expected and auth_header != configured_api_key:
                 return Response(

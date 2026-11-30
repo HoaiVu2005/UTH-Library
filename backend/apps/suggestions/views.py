@@ -531,7 +531,16 @@ class AdminSuggestionListView(APIView):
         paginator = StandardPagination()
         page_records = paginator.paginate_queryset(queryset, request)
         serializer = SuggestionSerializer(page_records, many=True, context={'request': request})
-        return paginator.get_paginated_response(serializer.data)
+        resp = paginator.get_paginated_response(serializer.data)
+        base_sug = Suggestion.objects.all()
+        resp.data['counts'] = {
+            'pending': base_sug.filter(status='pending').count(),
+            'approved': base_sug.filter(status='approved').count(),
+            'received': base_sug.filter(status='received').count(),
+            'rejected': base_sug.filter(status='rejected').count(),
+            'all': base_sug.count(),
+        }
+        return resp
 
 
 class ApproveSuggestionView(APIView):

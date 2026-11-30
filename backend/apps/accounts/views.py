@@ -373,7 +373,17 @@ class UserAdminListView(APIView):
         paginator = StandardPagination()
         page_records = paginator.paginate_queryset(queryset, request)
         serializer = UserAdminSerializer(page_records, many=True)
-        return paginator.get_paginated_response(serializer.data)
+        resp = paginator.get_paginated_response(serializer.data)
+        base_users = User.objects.filter(deleted_at__isnull=True)
+        resp.data['counts'] = {
+            'all': base_users.count(),
+            'student': base_users.filter(role='student').count(),
+            'lecturer': base_users.filter(role='lecturer').count(),
+            'locked': base_users.filter(is_locked=True).count(),
+            'librarian': base_users.filter(role='librarian').count(),
+            'admin': base_users.filter(role='admin').count(),
+        }
+        return resp
 
     def post(self, request):
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)

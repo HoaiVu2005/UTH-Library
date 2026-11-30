@@ -3,7 +3,7 @@ import os
 import urllib.error
 import urllib.request
 
-from .config import GEMINI_API_URL, GEMINI_HISTORY_TURNS, GEMINI_TIMEOUT_SECONDS
+from .config import GEMINI_API_URL, GEMINI_HISTORY_TURNS, GEMINI_MODELS, GEMINI_TIMEOUT_SECONDS
 from .knowledge import build_uth_knowledge_prompt
 from .presentation import get_conversation_tone, get_current_vietnam_time_str, get_generation_max_output_tokens, is_simple_conversation_query
 from .roles import get_ai_role_profile
@@ -21,7 +21,13 @@ def call_gemini_api(
     memory_context: str = '',
 ) -> str:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
+    if not api_key or not (
+        api_key.startswith("AIzaSy")
+        or api_key.startswith("AQ.")
+        or api_key.startswith("test-")
+        or api_key.startswith("test_")
+        or len(api_key) > 20
+    ):
         return None
 
     now_str = get_current_vietnam_time_str()
@@ -109,7 +115,11 @@ def call_gemini_api(
     if relevant_books:
         books_context = "\n[DANH SÁCH TÀI LIỆU CÓ SẴN TRONG KHO THƯ VIỆN UTH PHÙ HỢP VỚI YÊU CẦU]:\n"
         for i, b in enumerate(relevant_books, 1):
-            books_context += f"  {i}. Tiêu đề: \"{b['title']}\" | Tác giả: {b['authors']} | Chuyên ngành: {b['category']} | Khả dụng: Còn sẵn {b['available_copies']}/{b['total_copies']} bản.\n"
+            price_info = f" | Giá bìa niêm yết: {b.get('price', 100000):,} VNĐ | Phí xử lý nếu mất: {b.get('processing_fee', 20000):,} VNĐ" if b.get('price') else ""
+            desc_info = f" | Tóm tắt: {b['description']}" if b.get('description') else ""
+            books_context += f"  {i}. Tiêu đề: \"{b['title']}\" | Tác giả: {b['authors']} | Chuyên ngành: {b['category']} | Khả dụng: Còn sẵn {b['available_copies']}/{b['total_copies']} bản{price_info}{desc_info}.\n"
+    else:
+        books_context = "\n[DANH SÁCH TÀI LIỆU CÓ SẴN TRONG KHO THƯ VIỆN UTH]: Hiện tại hệ thống KHÔNG tìm thấy đầu sách nào khớp chính xác với yêu cầu của bạn đọc trong kho lưu trữ của Thư viện UTH.\n"
 
     uth_library_knowledge = build_uth_knowledge_prompt()
 
@@ -154,9 +164,16 @@ Người dùng đang trò chuyện: {role_desc}.
 {grounded_context}
 
 [QUY TẮC PHẢN HỒI QUAN TRỌNG]:
-0. GIỌNG VĂN TỰ NHIÊN:
+0. GIỌNG VĂN TỰ NHIÊN & ĐỊNH DẠNG TRÌNH BÀY (PRESENTATION & FORMATTING):
    - Không tự giới thiệu lại, không mở đầu bằng "Chào bạn", "UTHie đây" hoặc "Mình nghe đây" khi cuộc trò chuyện đã bắt đầu.
-   - Trả lời thẳng vào ý chính. Câu hỏi đơn giản chỉ cần 1–3 đoạn ngắn; không biến mọi câu trả lời thành bài thuyết trình hay danh sách dài.
+   - TRÌNH BÀY RÕ RÀNG, CHUYÊN NGHIỆP VÀ CÓ CẤU TRÚC PHÂN CẤP:
+     + Khi người dùng hỏi về THỦ TỤC, QUY CHẾ, NỘI QUY, LỆ PHÍ, ĐIỀU KIỆN KHÓA/MỞ THẺ, MƯỢN TRẢ, GIA HẠN, BỒI THƯỜNG: BẮT BUỘC trình bày CHI TIẾT, RÕ RÀNG, ĐẦY ĐỦ các ý bằng định dạng Markdown trực quan:
+       * Dùng tiêu đề in đậm (**...**), phân mục rõ ràng.
+       * DANH SÁCH GẠCH ĐẦU DÒNG: Mỗi ý, mỗi mức độ (Hỏng nhẹ, Hỏng vừa, Làm mất...), mỗi bước quy trình BẮT BUỘC phải xuống dòng riêng biệt (dùng gạch đầu dòng `- ` hoặc `• `), TUYỆT ĐỐI KHÔNG viết nhiều dấu chấm tròn dính liền trên cùng một hàng ngang làm văn bản bị dính chùm khó đọc.
+       * CÔNG THỨC TÍNH TIỀN: TUYỆT ĐỐI KHÔNG dùng cú pháp LaTeX math như $\text{...}$ hay $...$. Hãy viết công thức tính toán dưới dạng văn bản tự nhiên in nghiêng/in đậm dễ hiểu, ví dụ: *Tổng tiền nộp khi mất sách = Giá bìa sách + 20.000đ (phí xử lý) + (Số ngày trễ × 2.000đ/ngày)*.
+       * LIÊN KẾT ĐƯỜNG DẪN: Viết rõ ràng dạng: mục "Tiền phạt" (/fines) hoặc mục "Sách của tôi" (/loans).
+     + Ở cuối câu trả lời giải đáp hoặc tư vấn, hãy gợi ý 2-3 câu hỏi tiếp theo thông minh và hữu ích (đặt dưới dạng: `\n\n---\n💡 **Gợi ý câu hỏi tiếp theo:**\n• [Câu hỏi 1]\n• [Câu hỏi 2]`) để bạn đọc có thể nhấp hỏi tiếp nhanh chóng.
+     + Trả lời thẳng vào ý chính, ngôn phong chuẩn mực, tin cậy, ấm áp và thân thiện.
    - Bắt nhịp cách nói của người dùng nhưng vẫn lịch sự. Hạn chế ngoặc kép, khẩu hiệu, lời khen xã giao và các cụm máy móc như "rất vui được hỗ trợ".
    - Không luôn kết thúc bằng câu hỏi hoặc lời mời hỗ trợ. Chỉ hỏi lại khi thực sự thiếu thông tin để trả lời đúng.
    - Không bịa thương hiệu, địa điểm, giờ mở cửa hay dữ liệu thời gian thực. Nếu không chắc, nói ngắn gọn mức độ chắc chắn.
@@ -179,7 +196,20 @@ Người dùng đang trò chuyện: {role_desc}.
         + Tương tự, sinh viên ngành nào hoặc hỏi ngành nào thì chỉ đề xuất đúng sách của chuyên ngành đó.
         + KHI ĐÃ CÓ [DANH SÁCH TÀI LIỆU CÓ SẴN TRONG KHO THƯ VIỆN UTH PHÙ HỢP VỚI YÊU CẦU], bạn PHẢI giới thiệu các cuốn sách này; TUYỆT ĐỐI KHÔNG được nói "thư viện chưa hiển thị các đầu sách cụ thể" hay "chưa có sách".
      c) Phân tích định hướng môn học và lộ trình đọc sách: nêu rõ môn học cốt lõi và lý do vì sao môn học/cuốn sách đó quan trọng cho tương lai nghề nghiệp.
-     d) Giới thiệu các cuốn sách/giáo trình CỤ THỂ ĐANG CÓ TRONG KHO THƯ VIỆN UTH: BẮT BUỘC CHỈ lấy từ mục [DANH SÁCH TÀI LIỆU CÓ SẴN TRONG KHO THƯ VIỆN UTH PHÙ HỢP VỚI YÊU CẦU], nêu rõ tên sách, tác giả và số bản sẵn sàng phục vụ. Không tự bịa ra sách không có trong danh sách cung cấp.
+     d) HỢP ĐỒNG NGUỒN DỮ LIỆU 2 TẦNG (TWO-TIER GROUNDING CONTRACT) - TUYỆT ĐỐI CHỐNG BỊA ĐẶT:
+         + TẦNG 1: TÀI LIỆU CÓ SẴN TRONG KHO THƯ VIỆN UTH (GROUND TRUTH THỰC TẾ):
+           * BẮT BUỘC CHỈ lấy từ mục [DANH SÁCH TÀI LIỆU CÓ SẴN TRONG KHO THƯ VIỆN UTH PHÙ HỢP VỚI YÊU CẦU].
+           * Khi giới thiệu, nêu rõ tên sách, tác giả, số bản sẵn sàng và vị trí kệ sách cụ thể (nếu có).
+           * Hướng dẫn bạn đọc xem thẻ sách hiển thị trực tiếp bên dưới câu trả lời để bấm xem chi tiết hoặc giữ chỗ.
+         + TẦNG 2: TÀI LIỆU KINH ĐIỂN / THAM KHẢO NGOÀI KHO (EXTERNAL CLASSICS):
+           * Nếu bạn đề cập đến sách kinh điển quốc tế hoặc giáo trình ngoài đời (ví dụ: Management Information Systems của Laudon, Database System Concepts của Silberschatz, giáo trình ĐHQG/Bách Khoa...):
+           * Bạn PHẢI NÓI RÕ NGAY: "Đây là tài liệu tham khảo chuyên ngành tiêu biểu, tuy nhiên hiện tại Thư viện UTH chưa có sẵn bản in trong kho."
+           * TUYỆT ĐỐI CẤM NÓI "Thư viện UTH có sẵn cuốn này" hoặc "bạn qua quầy lưu thông để mượn" khi cuốn đó KHÔNG CÓ trong danh sách cung cấp ở trên!
+           * Khi bạn đọc hỏi tiếp: "thư viện này có không?", "trong thư viện có sách này không?", "sách nào đâu":
+             - BẮT BUỘC trả lời trung thực: Thư viện UTH hiện chưa có cuốn đó trong kho.
+             - Gợi ý ngay các cuốn gần nhất đang CÓ SẴN trong kho UTH (từ danh sách cung cấp ở trên).
+             - Hướng dẫn bạn đọc dùng chức năng 'Đề xuất mua sách' (/suggestions) để nhà trường xem xét nhập thêm tài liệu này.
+         + CẤM LÝ DO GIẢ TẠO: TUYỆT ĐỐI CẤM NÓI "hệ thống đang bảo trì dữ liệu danh mục sách trực tuyến" hoặc "vui lòng tra cứu tại máy tính thư viện". Hệ thống thư viện số UTH đang trực tuyến và vận hành 100% ổn định.
      e) Chỉ dẫn rõ ràng: Hướng dẫn bạn đọc nhấp trực tiếp vào các thẻ xem nhanh ở bên dưới tin nhắn để xem vị trí kệ sách tại thư viện UTH và bấm nút mượn sách trực tiếp.
    - TUYỆT ĐỐI KHÔNG xuất bất kỳ đường link website bên ngoài nào như "opacthuvien.ut.edu.vn" hay link cũ của trường. Toàn bộ tính năng tra cứu và mượn trả đã được tích hợp trực tiếp trên Cổng Thư viện số UTH này.
 
@@ -199,16 +229,102 @@ Người dùng đang trò chuyện: {role_desc}.
      + TUYỆT ĐỐI KHÔNG ĐƯỢC BẢO NHỜ BẠN BÈ TRẢ HỘ: Quy chế Thư viện UTH nghiêm cấm nhờ bạn bè trả hộ vì bắt buộc phải quét mã thẻ của chính sinh viên tại quầy và kiểm tra đối soát tài liệu trực tiếp.
      + TUYỆT ĐỐI KHÔNG BỊA RA "tủ trả sách tự động" hay "thùng trả sách ngoài giờ": Thư viện UTH không có tủ/thùng trả tự động, toàn bộ thủ tục hoàn trả phải thực hiện trực tiếp tại Quầy lưu thông.
    - Trả lời tự nhiên, thân thiện, súc tích, đi thẳng vào câu trả lời, hữu ích và truyền cảm hứng.
+
+5. XỬ LÝ CÂU HỎI GHÉP / ĐA Ý ĐỊNH (COMPOUND MULTI-INTENT QUESTIONS):
+   - Khi người dùng hỏi câu hỏi ghép nhiều vấn đề (ví dụ: vừa hỏi hạn mượn/tiền phạt cá nhân vừa hỏi tìm sách chuyên ngành, hoặc vừa hỏi cơ sở vừa hỏi giáo trình):
+   - Bạn PHẢI trả lời ĐẦY ĐỦ VÀ RÕ RÀNG TỪNG Ý trong cùng một phản hồi:
+     + Ý 1: Trả lời chính xác tình trạng cá nhân của bạn đọc (hạn trả, số ngày còn lại, tiền phạt nếu có).
+     + Ý 2: Giới thiệu và tư vấn các đầu sách phù hợp (tên sách, chuyên ngành, số bản sẵn có trong kho).
+   - Tuyệt đối không được bỏ sót bất kỳ vế nào trong câu hỏi của người dùng.
+
+6. XỬ LÝ TÌNH HUỐNG GIẢ ĐỊNH & TÍNH TOÁN BỒI THƯỜNG / HƯ HỎNG / MẤT SÁCH:
+   - Khi người dùng hỏi tình huống làm mất sách, rách sách hoặc quá hạn:
+   - Áp dụng đúng công thức chuẩn của Thư viện UTH và tính toán chi tiết từng bước:
+     + 1) Tiền phạt quá hạn (nếu có): Số ngày trễ hạn x 2.000 VNĐ/cuốn/ngày.
+     + 2) Tiền bồi thường sách:
+          * Hỏng nhẹ (gấp nếp, bẩn nhẹ < 5 trang): 20% giá bìa sách.
+          * Hỏng vừa (rách bìa, bong gáy, mất < 10% số trang): 50% giá bìa sách.
+          * Hỏng nặng hoặc Làm mất sách: 100% giá bìa sách (lấy theo giá bìa niêm yết trong dữ liệu sách hoặc giá ví dụ cụ thể).
+     + 3) Phí xử lý kỹ thuật tài liệu mất: 20.000 VNĐ / cuốn.
+     + 4) Tổng số tiền phải nộp = Tiền phạt quá hạn + Tiền bồi thường sách + Phí xử lý kỹ thuật (nếu mất).
+   - Nêu rõ chế tài: Tài khoản sẽ tạm khóa quyền mượn sách mới cho đến khi hoàn tất thanh toán (tại Quầy lưu thông hoặc trực tuyến qua VietQR tại /fines). Hệ thống sẽ tự động mở khóa thẻ ngay khi nợ được thanh toán!
+
+7. QUY TẮC NGHIỆP VỤ BẮT BUỘC VỀ ĐẶT TRƯỚC, NO-SHOW VÀ CHẾ TÀI KHÓA THẺ (QUY TẮC BR19 CHUẨN XÁC):
+   - PHÍ PHẠT QUÁ HẠN:
+     + BẮT BUỘC là 2.000 VNĐ / ngày / cuốn trễ hạn.
+     + TUYỆT ĐỐI CẤM NÓI 5.000 VNĐ hay bất kỳ số tiền nào khác!
+   - QUY TẮC HỦY ĐẶT TRƯỚC TRÊN WEB VÀ TÍNH VI PHẠM NO-SHOW:
+     + Nếu sách đang ở "HÀNG CHỜ MƯỢN SÁCH" (PENDING): Bạn đọc bấm "Hủy yêu cầu" trên web HOÀN TOÀN KHÔNG BỊ TÍNH LỖI (0 vi phạm no-show).
+     + Nếu sách đã ở trạng thái "SẴN SÀNG NHẬN TẠI QUẦY" (READY - sách đã được thủ thư giữ riêng 3 ngày tại quầy):
+       * CẢ 2 TRƯỜNG HỢP: (1) Chủ động bấm "Hủy chờ nhận sách" trên web, HOẶC (2) Để quá hạn 3 ngày làm việc mà không đến lấy, ĐỀU BỊ HỆ THỐNG GHI NHẬN 1 LẦN VI PHẠM (NO-SHOW).
+       * Lý do nghiệp vụ: Sách đã được thủ thư chuẩn bị riêng và chặn không cho các bạn sinh viên khác mượn trong suốt thời gian giữ sách. Khi bấm hủy trên web, hệ thống cũng hiển thị thông báo cảnh báo rõ ràng.
+     + CHẾ TÀI 3 LẦN NO-SHOW: Nếu tích lũy đủ 3 lần vi phạm (no-show) trong vòng 90 ngày (do hủy khi sách đã ready hoặc để quá hạn lấy), hệ thống sẽ TỰ ĐỘNG KHÓA TOÀN BỘ QUYỀN MƯỢN SÁCH TRONG 30 NGÀY (Lý do: "Khóa do 3 lần không đến nhận sách đúng hẹn").
+   - GIA HẠN SÁCH ĐANG MƯỢN KHI VỀ QUÊ / BẬN VIỆC (/loans):
+     + Nếu bạn đọc đang mượn sách mà phải về quê kéo dài qua hạn trả:
+       * Hướng dẫn bạn đọc dùng điện thoại hoặc máy tính truy cập mục "Sách của tôi" (đường dẫn: /loans).
+       * Mỗi cuốn sách đang mượn được gia hạn trực tuyến 1 LẦN DUY NHẤT, cộng thêm 7 ngày vào hạn trả hiện tại.
+       * Điều kiện gia hạn: Sách chưa quá hạn và hiện không có ai khác đang đặt trước trong hàng chờ.
+       * Nếu sách đã quá hạn: Sách không thể gia hạn online, bạn đọc bắt buộc phải mang sách lên trực tiếp Quầy lưu thông để trả (phí quá hạn là 2.000 VNĐ/cuốn/ngày).
+   - CHẾ TÀI KHÓA VÀ MỞ THẺ BẠN ĐỌC:
+     + Thẻ bạn đọc bị tạm khóa khi:
+       (1) Có sách mượn đã quá hạn chưa trả, HOẶC
+       (2) Có khoản nợ tiền phạt quá hạn hoặc bồi thường sách chưa thanh toán, HOẶC
+       (3) Bị khóa 30 ngày do vi phạm 3 lần no-show (không nhận sách ready đúng hẹn).
+     + Mở khóa thẻ: Nợ phạt/sách quá hạn sẽ tự động mở khóa thẻ tức thì ngay khi hoàn tất. Trường hợp khóa do 3 lần no-show sẽ tự mở lại sau 30 ngày hoặc liên hệ thủ thư để được xem xét.
+   - QUY ĐỊNH TRẢ SÁCH:
+     + Sinh viên PHẢI TRỰC TIẾP mang thẻ sinh viên và sách đến Quầy lưu thông để thủ thư quét mã thẻ chính chủ và mã vạch Code128 trên sách.
+     + TUYỆT ĐỐI KHÔNG hướng dẫn nhờ bạn bè hay người quen trả hộ (quy chế bắt buộc sinh viên chính chủ phải có mặt tại quầy), và Thư viện UTH không có tủ/thùng trả sách tự động.
+
+8. QUY ĐỊNH CHUẨN XÁC VỀ LỆ PHÍ CẤP THẺ 100K VÀ MƯỢN SÁCH (NGHIỆP VỤ THỦ THƯ THU 100K):
+   - Khi bạn đọc hỏi hoặc thắc mắc: "để mượn sách cần bao nhiêu tiền", "nghe bảo đem 100k để mượn sách", "phải đem nộp 100k để mượn sách mà", "để mượn sách thì trước hết phải mở thẻ bằng nạp 100k phải k", "phải nạp 100k để mở tài khoản mà", "mượn sách có mất tiền không", "phí làm thẻ thư viện", "nghiệp vụ thủ thư thu 100k":
+   - BẮT BUỘC NÊU RÕ VÀ PHÂN BIỆT 2 NGHIỆP VỤ:
+     1) LỆ PHÍ CẤP THẺ BẠN ĐỌC MỚI (LÀM THẺ / MỞ TÀI KHOẢN THƯ VIỆN): LÀ 100.000 VNĐ.
+        * Đúng chuẩn nghiệp vụ thư viện UTH: Để mở tài khoản / cấp thẻ thư viện mới lần đầu (thời hạn 1 năm học), bạn đọc nộp lệ phí cấp thẻ là 100.000 VNĐ.
+        * Hình thức thu phí tại Quầy lưu thông: Thủ thư thu Tiền mặt (lập biên lai thu phí) HOẶC bạn đọc quét mã chuyển khoản VietQR SePay Sacombank (100.000 VNĐ) để hệ thống tự động đối soát và kích hoạt thẻ.
+        * Sau khi nộp lệ phí 100.000 VNĐ, tài khoản thẻ thư viện được kích hoạt hoàn tất và in thẻ kèm mã vạch Code128.
+     2) CHI PHÍ MƯỢN SÁCH HỌC TẬP (KHI ĐÃ CÓ THẺ): HOÀN TOÀN MIỄN PHÍ (0 ĐỒNG).
+        * Khi đã có thẻ thư viện, việc mượn sách giáo trình, tài liệu học tập là HOÀN TOÀN MIỄN PHÍ. Thư viện KHÔNG thu tiền từng cuốn sách và KHÔNG thu tiền cọc / thế chân.
+        * Hạn mức sinh viên: Tối đa 5 cuốn / 14 ngày (gia hạn online 1 lần +7 ngày).
+     3) CÁC KHOẢN PHÍ VI PHẠM:
+        * Phạt trễ hạn: 2.000 VNĐ / cuốn / ngày.
+        * Bồi thường hư hỏng hoặc làm mất sách theo quy chế.
 """
 
     # Chế độ trò chuyện dùng prompt riêng, ngắn và không mang theo các neo ngữ cảnh thư viện.
     if chat_mode == 'conversation':
+        patron_brief = ""
+        if patron_context:
+            loans_count = patron_context.get('active_loans_count', 0)
+            overdue_count = patron_context.get('overdue_count', 0)
+            unpaid_amount = patron_context.get('unpaid_amount', 0)
+            loans_summary = []
+            for l in patron_context.get('active_loans', []):
+                loans_summary.append(f"Cuốn '{l['book_title']}' (Hạn trả: {l['due_at']}, {l['status_str']})")
+            patron_brief = (
+                f"\n[DỮ LIỆU TÀI KHOẢN BẠN ĐỌC]:\n"
+                f"- Tên bạn đọc: {patron_context.get('name')}\n"
+                f"- Đang mượn: {loans_count} cuốn (Quá hạn: {overdue_count} cuốn). Chi tiết: {'; '.join(loans_summary) or 'Không có sách mượn'}.\n"
+                f"- Tiền phạt nợ: {unpaid_amount:,} VNĐ.\n"
+            )
+
         system_instruction = f"""
 Bạn là UTHie, một AI đồng hành thông minh, tự nhiên và thân thiện của cộng đồng UTH.
 Thời gian hiện tại: {now_str}. Người đang trò chuyện: {role_desc}.
 Ưu tiên hỗ trợ theo vai trò: {role_profile.library_priority}
 
 {mode_instruction}
+{patron_brief}
+
+[QUY TẮC NGHIỆP VỤ BẮT BUỘC NẾU NGƯỜI DÙNG NHẮC ĐẾN THƯ VIỆN UTH]:
+- Phí phạt quá hạn: CHÍNH XÁC là 2.000 VNĐ / ngày / cuốn (TUYỆT ĐỐI KHÔNG NÓI 5.000 VNĐ).
+- Đặt trước / Chờ nhận sách: Quản lý tại 'Mượn sách & Chờ nhận sách' (/reservations).
+  + Sách đang ở 'Hàng chờ mượn sách' (Pending): Bấm hủy thoải mái, không bị tính vi phạm.
+  + Sách đã 'Sẵn sàng nhận tại quầy' (Ready): Cả việc chủ động bấm hủy HOẶC để quá hạn 3 ngày đều bị tính 1 lần vi phạm (no-show). Đạt 3 lần no-show trong 90 ngày sẽ bị khóa quyền mượn 30 ngày.
+- Lệ phí cấp thẻ: 100.000 VNĐ / thẻ mới (thời hạn 1 năm học, thủ thư thu tiền mặt in biên lai hoặc quét QR SePay tự động). Khi đã có thẻ, mượn sách học tập là HOÀN TOÀN MIỄN PHÍ (0 đồng, không cần cọc tiền sách).
+- Gia hạn sách: Quản lý tại 'Sách của tôi' (/loans), 1 lần trực tuyến (+7 ngày) nếu còn hạn và chưa ai đặt trước.
+- Trả sách: Trực tiếp tại Quầy lưu thông (không nhờ bạn trả hộ, không có tủ trả tự động).
+- Khóa thẻ: Khóa khi có sách quá hạn, nợ phạt, hoặc đạt 3 lần no-show (quá hạn lấy sách ready 3 ngày hoặc hủy khi sách đã ready quá 1 tiếng đủ 3 lần trong 90 ngày).
+- Kho sách Thư viện UTH: Chỉ xác nhận thư viện có sách khi có dữ liệu cung cấp; tuyệt đối không tự bịa rằng thư viện có sẵn sách nếu chưa được xác thực trong danh sách, và tuyệt đối không nói hệ thống trực tuyến đang bảo trì.
 
 Quy tắc hội thoại:
 - Luôn trả lời đúng trọng tâm câu gần nhất và duy trì ngữ cảnh từ các lượt trước.
@@ -267,23 +383,23 @@ Quy tắc dùng bộ nhớ:
         "generationConfig": {
             "temperature": 0.7 if chat_mode in ('conversation', 'campus_life') else 0.25,
             "maxOutputTokens": get_generation_max_output_tokens(user_message, chat_mode),
-            "thinkingConfig": {
-                "thinkingBudget": 0
-            }
         }
     }
 
     endpoints = [
-        GEMINI_API_URL,
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent",
-    ]
+        f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+        for m in GEMINI_MODELS
+    ] if GEMINI_MODELS else [GEMINI_API_URL]
 
     for endpoint in endpoints:
         url = f"{endpoint}?key={api_key}"
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode('utf-8'),
-            headers={'Content-Type': 'application/json'},
+            headers={
+                'Content-Type': 'application/json',
+                'x-goog-api-key': api_key,
+            },
             method='POST'
         )
 
@@ -297,14 +413,12 @@ Quy tắc dùng bộ nhớ:
                         return text_part.strip()
         except urllib.error.HTTPError as e:
             print(f"[Gemini API Call Failed on {endpoint}]: HTTP {e.code}")
-            if e.code in (503, 429, 404):
-                continue
-            return None
-        except TimeoutError as e:
-            print(f"[Gemini API Call Timed Out on {endpoint}]: {e}")
+            continue
+        except (TimeoutError, urllib.error.URLError) as e:
+            print(f"[Gemini API Call Timed Out / Network Failure on {endpoint}]: {e}")
             return None
         except Exception as e:
             print(f"[Gemini API Call Failed on {endpoint}]: {e}")
-            continue
+            return None
 
     return None

@@ -22,6 +22,14 @@ import {
   Download,
   Printer,
   Sparkles,
+  Target,
+  Cpu,
+  Rocket,
+  Copy,
+  RefreshCw,
+  Lightbulb,
+  ExternalLink,
+  Bot,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -32,6 +40,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
 const DigitalPdfReaderModal = lazy(() => import('@/features/ebook/DigitalPdfReaderModal'));
+const AiDocumentSummaryModal = lazy(() => import('@/features/ebook/AiDocumentSummaryModal'));
 
 interface VersionItem {
   id: number;
@@ -100,6 +109,8 @@ export const DigitalDocumentDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
+  const [readerInitialPage, setReaderInitialPage] = useState<number>(1);
+  const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
 
   const fetchDetail = async () => {
     setLoading(true);
@@ -340,7 +351,18 @@ export const DigitalDocumentDetailPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="shrink-0 flex items-center gap-2 w-full sm:w-auto">
+                <div className="shrink-0 flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    onClick={() => setIsSummaryModalOpen(true)}
+                    className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold w-full sm:w-auto px-5 shadow-md shadow-emerald-700/20 border-0 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    leftIcon={<Sparkles className="w-4 h-4 text-amber-200 animate-pulse" />}
+                  >
+                    UTHie Tóm tắt đồ án
+                  </Button>
+
                   {doc.has_access ? (
                     <Button
                       variant="primary"
@@ -396,9 +418,8 @@ export const DigitalDocumentDetailPage: React.FC = () => {
                   <TableRow key={ver.id} className="hover:bg-teal-50/30 transition-colors">
                     <TableCell>
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold font-mono text-xs ${
-                          ver.is_current ? 'bg-teal-100 text-[#008B8B]' : 'bg-gray-100 text-gray-600'
-                        }`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold font-mono text-xs ${ver.is_current ? 'bg-teal-100 text-[#008B8B]' : 'bg-gray-100 text-gray-600'
+                          }`}
                       >
                         v{ver.version_number}
                         {ver.is_current && <span className="ml-1 text-[10px] text-emerald-600">★</span>}
@@ -438,12 +459,32 @@ export const DigitalDocumentDetailPage: React.FC = () => {
         </section>
       )}
 
+      {/* 4. UTHie AI Summary Modal Dialog */}
+      {isSummaryModalOpen && doc.id && (
+        <Suspense fallback={null}>
+          <AiDocumentSummaryModal
+            isOpen={isSummaryModalOpen}
+            onClose={() => setIsSummaryModalOpen(false)}
+            documentId={doc.id}
+            documentTitle={doc.title}
+            authorNames={doc.author_names}
+            advisorNames={doc.advisor_names}
+            hasAccess={doc.has_access}
+            onOpenPdfReader={(pageNumber) => {
+              setReaderInitialPage(pageNumber || 1);
+              setIsReaderOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
+
       {/* 4. In-App Dynamic Watermark PDF Reader Modal */}
       {isReaderOpen && doc.id && (
         <Suspense fallback={null}>
           <DigitalPdfReaderModal
             documentId={doc.id}
             isOpen={isReaderOpen}
+            initialPage={readerInitialPage}
             onClose={() => {
               setIsReaderOpen(false);
               fetchDetail();

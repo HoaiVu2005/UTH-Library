@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   X,
   CreditCard,
+  Layers,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { toast } from '@/components/ui/Toast';
@@ -220,8 +221,8 @@ export const PaymentTransactionsTab: React.FC<PaymentTransactionsTabProps> = ({ 
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            {/* Payment Method Pills */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Payment Method Pills - Synchronized Segmented Pill Bar */}
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
               <button
                 type="button"
                 onClick={() => {
@@ -229,13 +230,14 @@ export const PaymentTransactionsTab: React.FC<PaymentTransactionsTabProps> = ({ 
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all flex items-center gap-1.5 cursor-pointer',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   paymentMethod === ''
-                    ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs'
-                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
+                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                 )}
               >
-                <span>Tất cả phương thức</span>
+                <Layers className="w-3.5 h-3.5" />
+                <span>Tất cả</span>
               </button>
 
               <button
@@ -245,10 +247,10 @@ export const PaymentTransactionsTab: React.FC<PaymentTransactionsTabProps> = ({ 
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all flex items-center gap-1.5 cursor-pointer',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   paymentMethod === 'cash'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold'
-                    : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
+                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
+                    : 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80'
                 )}
               >
                 <Banknote className="w-3.5 h-3.5" />
@@ -262,10 +264,10 @@ export const PaymentTransactionsTab: React.FC<PaymentTransactionsTabProps> = ({ 
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all flex items-center gap-1.5 cursor-pointer',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   paymentMethod === 'transfer'
-                    ? 'bg-purple-50 text-purple-800 border-purple-300 shadow-2xs font-bold'
-                    : 'bg-purple-50/60 text-purple-700 border-purple-200/80 hover:bg-purple-100/70'
+                    ? 'bg-purple-600 text-white shadow-2xs font-bold'
+                    : 'text-purple-700 hover:text-purple-800 hover:bg-purple-50/80'
                 )}
               >
                 <QrCode className="w-3.5 h-3.5" />

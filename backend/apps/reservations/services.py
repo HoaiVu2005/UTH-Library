@@ -115,6 +115,8 @@ def create_reservation(user: User, book_id: int, request=None) -> Reservation:
                 ready_at=now,
                 hold_expires_at=hold_expires_at,
                 queue_position=1,
+                is_placed_at_desk=False,
+                desk_placed_at=None,
             )
 
             # Hold copy
@@ -127,7 +129,7 @@ def create_reservation(user: User, book_id: int, request=None) -> Reservation:
             Notification.objects.create(
                 user=user,
                 type=NotificationType.RESERVATION_READY,
-                content=f'Mượn sách thành công! Sách "{book.title}" đã được chuẩn bị sẵn sàng cho bạn tại Quầy lưu thông. Vui lòng đến nhận trước 23:59 ngày {hold_date.strftime("%d/%m/%Y")}.',
+                content=f'Đặt trước thành công! Sách "{book.title}" đang được thủ thư chuẩn bị và chuyển ra Quầy lưu thông. Bạn sẽ nhận được thông báo khi sách đã sẵn sàng tại quầy.',
                 link='/reservations'
             )
 
@@ -228,20 +230,28 @@ def cancel_reservation(reservation_id: int, user: User, request=None) -> Reserva
         reservation.status = ReservationStatus.CANCELLED
         reservation.cancel_reason = f'Hủy bởi {user.username}'
 
+        is_within_grace_period = (timezone.now() - reservation.created_at) <= timedelta(hours=1)
+
         if old_status == ReservationStatus.READY:
-            # BR19: Hủy khi đã ready tính 1 no-show
-            reservation.no_show_counted = True
+            # QUY TẮC NO-SHOW CHUẨN XÁC:
+            # Nếu chưa để tại quầy (is_placed_at_desk == False) HOẶC hủy trong vòng 1 tiếng -> HOÀN TOÀN KHÔNG BỊ TÍNH VI PHẠM (0 no-show)
+            if not getattr(reservation, 'is_placed_at_desk', False) or is_within_grace_period:
+                reservation.no_show_counted = False
+            else:
+                # Đã quá 1 tiếng VÀ thủ thư đã đem sách ra quầy -> Tính 1 lần vi phạm no-show
+                reservation.no_show_counted = True
+                record_no_show_and_check_lockout(reservation.user)
+
             reservation.save(update_fields=['status', 'cancel_reason', 'no_show_counted'])
 
-            record_no_show_and_check_lockout(reservation.user)
-
-            # Release copy to next in queue
+            # Luôn tự động giải phóng bản sao hoặc chuyển sang cho người tiếp theo trong hàng đợi
             if reservation.copy:
                 copy = Copy.objects.select_for_update().get(id=reservation.copy.id)
                 process_reservation_queue_for_copy(copy)
         else:
             # Pending cancellation has no penalty
-            reservation.save(update_fields=['status', 'cancel_reason'])
+            reservation.no_show_counted = False
+            reservation.save(update_fields=['status', 'cancel_reason', 'no_show_counted'])
 
         log_action(
             user=user,
@@ -249,6 +259,52 @@ def cancel_reservation(reservation_id: int, user: User, request=None) -> Reserva
             entity_type='Reservation',
             entity_id=reservation.id,
             detail={'old_status': old_status, 'no_show_counted': reservation.no_show_counted},
+            request=request
+        )
+
+        return reservation
+
+def confirm_desk_placement(reservation_id: int, admin_user: User, request=None) -> Reservation:
+    """Thủ thư xác nhận đã đem sách từ kho ra đặt tại Quầy lưu thông."""
+    with transaction.atomic():
+        reservation = Reservation.objects.select_for_update().filter(id=reservation_id).first()
+        if not reservation:
+            raise BusinessLogicError('NOT_FOUND', detail='Không tìm thấy yêu cầu đặt trước.')
+        if reservation.status != ReservationStatus.READY:
+            raise BusinessLogicError('CONFLICT', detail='Chỉ có thể xác nhận để tại quầy cho sách ở trạng thái sẵn sàng.')
+
+        now = timezone.now()
+        policy = get_current_policy_for_user(reservation.user)
+        hold_days = policy.hold_days or 3
+        hold_date = timezone.localdate() + timedelta(days=hold_days)
+        hold_expires_at = timezone.make_aware(
+            timezone.datetime.combine(hold_date, timezone.datetime.max.time()),
+            timezone.get_current_timezone()
+        )
+
+        reservation.is_placed_at_desk = True
+        reservation.desk_placed_at = now
+        reservation.ready_at = now
+        reservation.hold_expires_at = hold_expires_at
+        reservation.save(update_fields=['is_placed_at_desk', 'desk_placed_at', 'ready_at', 'hold_expires_at'])
+
+        if reservation.copy:
+            reservation.copy.hold_expires_at = hold_expires_at
+            reservation.copy.save(update_fields=['hold_expires_at'])
+
+        Notification.objects.create(
+            user=reservation.user,
+            type=NotificationType.RESERVATION_READY,
+            content=f'Sách "{reservation.book.title}" đã được thủ thư đem ra Quầy lưu thông. Bạn vui lòng đến nhận trước 23:59 ngày {hold_date.strftime("%d/%m/%Y")} (giữ trong 3 ngày).',
+            link='/reservations'
+        )
+
+        log_action(
+            user=admin_user,
+            action='CONFIRM_DESK_PLACEMENT',
+            entity_type='Reservation',
+            entity_id=reservation.id,
+            detail={'hold_expires_at': hold_expires_at.isoformat()},
             request=request
         )
 

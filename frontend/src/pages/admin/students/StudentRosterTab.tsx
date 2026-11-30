@@ -416,12 +416,12 @@ export const StudentRosterTab: React.FC<StudentRosterTabProps> = ({
         <Table>
           <TableHeader>
             <TableRow className="bg-gray-50/70 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
-              <TableHead className="w-32 py-3 px-4">MSSV</TableHead>
-              <TableHead className="py-3 px-4">Họ và tên</TableHead>
-              <TableHead className="py-3 px-4">Khoa / Ngành / Lớp</TableHead>
-              <TableHead className="w-36 py-3 px-4 text-center">Tình trạng học</TableHead>
-              <TableHead className="w-44 py-3 px-4 text-center">Thẻ Thư viện</TableHead>
-              <TableHead className="w-36 py-3 px-4 text-right">Thao tác</TableHead>
+              <TableHead className="w-32 py-3 px-4 whitespace-nowrap">MSSV</TableHead>
+              <TableHead className="py-3 px-4 whitespace-nowrap min-w-[200px]">Họ và tên</TableHead>
+              <TableHead className="py-3 px-4 whitespace-nowrap min-w-[180px]">Khoa / Ngành / Lớp</TableHead>
+              <TableHead className="w-36 py-3 px-4 text-center whitespace-nowrap">Tình trạng học</TableHead>
+              <TableHead className="w-44 py-3 px-4 text-center whitespace-nowrap">Thẻ Thư viện</TableHead>
+              <TableHead className="w-36 py-3 px-4 text-right whitespace-nowrap">Thao tác</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -448,8 +448,8 @@ export const StudentRosterTab: React.FC<StudentRosterTabProps> = ({
                     className="hover:bg-teal-50/20 transition-colors border-b border-gray-100 last:border-none text-xs"
                   >
                     {/* MSSV */}
-                    <TableCell className="py-3.5 px-4 font-mono font-bold text-teal-900">
-                      <span className="bg-teal-50 border border-teal-200/70 px-2 py-0.5 rounded text-[11px]">
+                    <TableCell className="py-3.5 px-4 font-mono font-bold text-teal-900 whitespace-nowrap">
+                      <span className="bg-teal-50 border border-teal-200/70 px-2 py-0.5 rounded text-[11px] whitespace-nowrap select-all break-keep">
                         {student.student_code}
                       </span>
                     </TableCell>
@@ -495,40 +495,40 @@ export const StudentRosterTab: React.FC<StudentRosterTabProps> = ({
                     </TableCell>
 
                     {/* Trạng thái học tập */}
-                    <TableCell className="py-3.5 px-4 text-center">
+                    <TableCell className="py-3.5 px-4 text-center whitespace-nowrap">
                       <Badge
                         variant={
                           isEnrolled ? 'success' : student.status === 'graduated' ? 'neutral' : 'warning'
                         }
-                        className="text-[10px] font-semibold"
+                        className="text-[10px] font-semibold whitespace-nowrap break-keep"
                       >
                         {student.status_display || student.status}
                       </Badge>
                     </TableCell>
 
                     {/* Tình trạng thẻ */}
-                    <TableCell className="py-3.5 px-4 text-center">
+                    <TableCell className="py-3.5 px-4 text-center whitespace-nowrap">
                       {student.is_card_issued ? (
-                        <div className="inline-flex flex-col items-center">
-                          <Badge variant="success" className="text-[10px] font-bold gap-1 bg-emerald-50 text-emerald-800 border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        <div className="inline-flex flex-col items-center whitespace-nowrap">
+                          <Badge variant="success" className="text-[10px] font-bold gap-1 bg-emerald-50 text-emerald-800 border-emerald-200 whitespace-nowrap break-keep">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                             Đã cấp thẻ
                           </Badge>
                           {student.card_code && (
-                            <span className="text-[10px] font-mono text-gray-500 mt-0.5">
+                            <span className="text-[10px] font-mono text-gray-500 mt-0.5 whitespace-nowrap select-all break-keep">
                               {student.card_code}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <Badge variant="warning" className="text-[10px] font-semibold bg-amber-50 text-amber-800 border-amber-200">
+                        <Badge variant="warning" className="text-[10px] font-semibold bg-amber-50 text-amber-800 border-amber-200 whitespace-nowrap break-keep">
                           Chưa có thẻ
                         </Badge>
                       )}
                     </TableCell>
 
                     {/* Thao tác */}
-                    <TableCell className="py-3.5 px-4 text-right">
+                    <TableCell className="py-3.5 px-4 text-right whitespace-nowrap">
                       {!student.is_card_issued ? (
                         <Button
                           size="sm"

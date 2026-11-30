@@ -74,6 +74,13 @@ export const FinesManagementPage: React.FC = () => {
   const [pageSize, setPageSize] = useState<number>(5);
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
+  const [counts, setCounts] = useState<{ [key: string]: number }>({
+    all: 0,
+    unpaid: 0,
+    partial: 0,
+    paid: 0,
+    waived: 0,
+  });
   const [dateFilter, setDateFilter] = useState<{ preset: DatePreset; customDate?: string }>({
     preset: 'all',
   });
@@ -137,12 +144,15 @@ export const FinesManagementPage: React.FC = () => {
       params.append('page', page.toString());
       params.append('page_size', pageSize.toString());
 
-      const res = await api.get<{ data: FineRecord[]; meta: { total: number; total_pages: number } }>(
+      const res = await api.get<{ data: FineRecord[]; meta: { total: number; total_pages: number }; counts?: { [key: string]: number } }>(
         `/fines?${params.toString()}`
       );
       setFines(res.data.data);
       setTotalRecords(res.data.meta.total);
       setTotalPages(res.data.meta.total_pages);
+      if (res.data.counts) {
+        setCounts(res.data.counts);
+      }
     } catch (err) {
       if (!isBackground) {
         setError(formatApiError(err));
@@ -299,86 +309,36 @@ export const FinesManagementPage: React.FC = () => {
         <CardContent className="p-4 space-y-3">
           {/* Segmented Filter Tabs & Date Filter */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => {
-                  setStatusFilter('');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                  statusFilter === ''
-                    ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold'
-                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
-                )}
-              >
-                <Layers className="w-3.5 h-3.5 text-slate-500" />
-                <span>Tất cả trạng thái</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setStatusFilter('unpaid');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                  statusFilter === 'unpaid'
-                    ? 'bg-red-50 text-red-600 border-red-300 shadow-2xs'
-                    : 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70'
-                )}
-              >
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>Chưa thanh toán</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setStatusFilter('partial');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                  statusFilter === 'partial'
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs font-bold'
-                    : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
-                )}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Nộp một phần</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setStatusFilter('paid');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                  statusFilter === 'paid'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold'
-                    : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
-                )}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Đã thanh toán đủ</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setStatusFilter('waived');
-                  setPage(1);
-                }}
-                className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                  statusFilter === 'waived'
-                    ? 'bg-purple-50 text-purple-800 border-purple-300 shadow-2xs font-bold'
-                    : 'bg-purple-50/60 text-purple-700 border-purple-200/80 hover:bg-purple-100/70'
-                )}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Được miễn giảm</span>
-              </button>
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+              {[
+                { key: '', label: 'Tất cả', icon: Layers, count: counts.all },
+                { key: 'unpaid', label: 'Chưa thanh toán', icon: AlertCircle, count: counts.unpaid },
+                { key: 'partial', label: 'Nộp một phần', icon: Clock, count: counts.partial },
+                { key: 'paid', label: 'Đã thanh toán đủ', icon: CheckCircle2, count: counts.paid },
+                { key: 'waived', label: 'Được miễn giảm', icon: Sparkles, count: counts.waived },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = statusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(tab.key);
+                      setPage(1);
+                    }}
+                    className={cn(
+                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                      isActive
+                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    )}
+                  >
+                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
+                    <span>{tab.label} ({tab.count})</span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Date Filter */}
@@ -490,13 +450,13 @@ export const FinesManagementPage: React.FC = () => {
             <Table containerClassName="border-0 shadow-none rounded-none">
               <TableHeader>
                 <TableRow className="bg-gray-50/90 text-gray-500 text-[11px] font-semibold uppercase tracking-wider">
-                  <TableHead className="w-16">Mã</TableHead>
-                  <TableHead className="w-56">Bạn đọc</TableHead>
-                  <TableHead>Loại phạt / Ghi chú</TableHead>
-                  <TableHead className="w-32">Tổng phạt</TableHead>
-                  <TableHead className="w-32">Đã nộp</TableHead>
-                  <TableHead className="w-32">Còn nợ</TableHead>
-                  <TableHead className="w-32 text-center">Trạng thái</TableHead>
+                  <TableHead className="w-16 whitespace-nowrap">Mã</TableHead>
+                  <TableHead className="w-56 whitespace-nowrap">Bạn đọc</TableHead>
+                  <TableHead className="whitespace-nowrap min-w-[200px]">Loại phạt / Ghi chú</TableHead>
+                  <TableHead className="w-32 whitespace-nowrap">Tổng phạt</TableHead>
+                  <TableHead className="w-32 whitespace-nowrap">Đã nộp</TableHead>
+                  <TableHead className="w-32 whitespace-nowrap">Còn nợ</TableHead>
+                  <TableHead className="w-32 text-center whitespace-nowrap">Trạng thái</TableHead>
                   <TableHead className="w-32 text-center whitespace-nowrap">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
@@ -508,12 +468,12 @@ export const FinesManagementPage: React.FC = () => {
                   return (
                     <TableRow key={f.id} className="hover:bg-teal-50/15 transition-colors">
                       {/* ID */}
-                      <TableCell className="font-mono text-gray-400 text-xs">
+                      <TableCell className="font-mono text-gray-400 text-xs whitespace-nowrap pl-4">
                         #{f.id}
                       </TableCell>
 
                       {/* Patron: Re-formatted with role badge at the outer edge */}
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap min-w-[200px]">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="w-7 h-7 rounded-full bg-teal-50 text-brand font-bold text-xs flex items-center justify-center shrink-0 border border-teal-200/70 overflow-hidden">
@@ -521,6 +481,7 @@ export const FinesManagementPage: React.FC = () => {
                                 <img
                                   src={f.patron_avatar}
                                   alt={f.patron_name}
+                                  referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
                                     (e.currentTarget as HTMLElement).style.display = 'none';
@@ -530,7 +491,7 @@ export const FinesManagementPage: React.FC = () => {
                               <span className={f.patron_avatar ? 'hidden' : ''}>{firstChar}</span>
                             </div>
                             <div className="min-w-0">
-                              <p className="font-medium text-gray-800 text-xs truncate" title={f.patron_name}>
+                              <p className="font-medium text-gray-800 text-xs truncate max-w-[130px]" title={f.patron_name}>
                                 {f.patron_name}
                               </p>
                               <p className="font-mono text-[11px] text-gray-500 mt-0.5">
@@ -540,7 +501,7 @@ export const FinesManagementPage: React.FC = () => {
                           </div>
                           <span
                             className={cn(
-                              'px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 select-none shadow-2xs',
+                              'px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 select-none shadow-2xs whitespace-nowrap break-keep',
                               roleAbbr === 'GV'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                 : roleAbbr === 'AD'
@@ -555,7 +516,7 @@ export const FinesManagementPage: React.FC = () => {
                       </TableCell>
 
                       {/* Type & Note with Book Cover */}
-                      <TableCell className="max-w-md">
+                      <TableCell className="min-w-[220px] max-w-md">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-11 rounded bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs relative">
                             {f.book_cover_image ? (
@@ -582,7 +543,7 @@ export const FinesManagementPage: React.FC = () => {
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-gray-800 text-xs">
+                            <p className="font-semibold text-gray-800 text-xs whitespace-nowrap">
                               {f.type === 'overdue' ? 'Phạt trễ hạn' : f.type === 'damage' ? 'Bồi thường hỏng sách' : 'Bồi thường mất sách'}
                             </p>
                             {f.book_title ? (
@@ -598,24 +559,24 @@ export const FinesManagementPage: React.FC = () => {
                       </TableCell>
 
                       {/* Total Amount */}
-                      <TableCell className="font-mono font-medium text-gray-800 text-xs">
+                      <TableCell className="font-mono font-medium text-gray-800 text-xs whitespace-nowrap min-w-[110px]">
                         {formatCurrencyVND(f.amount)}
                       </TableCell>
 
                       {/* Paid */}
-                      <TableCell className="font-mono text-emerald-700 font-medium text-xs">
+                      <TableCell className="font-mono text-emerald-700 font-medium text-xs whitespace-nowrap min-w-[110px]">
                         {formatCurrencyVND(f.paid_amount)}
                       </TableCell>
 
                       {/* Remaining */}
-                      <TableCell>
-                        <span className={cn('font-mono font-bold text-xs', f.remaining_amount > 0 ? 'text-red-600' : 'text-gray-400')}>
+                      <TableCell className="whitespace-nowrap min-w-[110px]">
+                        <span className={cn('font-mono font-bold text-xs whitespace-nowrap inline-block', f.remaining_amount > 0 ? 'text-red-600' : 'text-gray-400')}>
                           {formatCurrencyVND(f.remaining_amount)}
                         </span>
                       </TableCell>
 
                       {/* Status */}
-                      <TableCell className="text-center">
+                      <TableCell className="text-center whitespace-nowrap min-w-[120px]">
                         <Badge
                           variant={
                             f.status === 'paid'
@@ -628,6 +589,7 @@ export const FinesManagementPage: React.FC = () => {
                           }
                           size="sm"
                           hasDot
+                          className="whitespace-nowrap break-keep inline-flex items-center"
                         >
                           {f.status === 'paid'
                             ? 'Đã nộp đủ'
@@ -640,7 +602,7 @@ export const FinesManagementPage: React.FC = () => {
                       </TableCell>
 
                       {/* Actions: ActionMenu */}
-                      <TableCell className="text-center relative">
+                      <TableCell className="text-center whitespace-nowrap min-w-[100px] relative">
                         {f.remaining_amount > 0 && f.status !== 'waived' ? (
                           <ActionMenu
                             title={`Khoản phạt #${f.id}`}

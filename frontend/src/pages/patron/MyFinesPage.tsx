@@ -240,18 +240,18 @@ export const MyFinesPage: React.FC = () => {
 
         {/* Card 3: Biểu phí UTH */}
         <div className="p-4 rounded-xl bg-teal-50/40 border border-teal-200/80 shadow-2xs flex flex-col justify-between text-xs">
-          <div className="flex items-center justify-between font-bold text-brand">
+          <div className="flex items-center justify-between font-semibold text-brand text-[11.5px] uppercase tracking-wide">
             <span>BIỂU PHÍ LƯU THÔNG UTH</span>
             <Building className="w-4 h-4 text-brand" />
           </div>
-          <div className="my-2 space-y-1 text-[11.5px] text-gray-700">
-            <div className="flex justify-between">
+          <div className="my-2 space-y-1.5 text-[11.5px] text-gray-700">
+            <div className="flex justify-between items-center">
               <span>Quá hạn trả sách:</span>
-              <strong className="text-brand">1.000 đ / ngày</strong>
+              <strong className="text-brand font-semibold">2.000 đ / ngày</strong>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between items-center">
               <span>Làm hỏng / mất sách:</span>
-              <strong className="text-gray-800">100% giá bìa + 20k phí</strong>
+              <strong className="text-gray-700 font-medium">100% giá bìa + 20k phí</strong>
             </div>
           </div>
           <p className="text-[10px] text-gray-400 italic">
@@ -393,14 +393,14 @@ export const MyFinesPage: React.FC = () => {
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-gray-800 text-xs">
+                            <p className="font-semibold text-slate-800 text-[12.5px]">
                               {typeDisplay}
                             </p>
                             {bookTitle ? (
-                              <p className="text-[11.5px] text-gray-600 mt-0.5 line-clamp-1" title={bookTitle}>
-                                Sách: <span className="font-medium text-gray-800">{bookTitle}</span>{' '}
+                              <p className="text-[11.5px] text-slate-600 mt-0.5 line-clamp-1" title={bookTitle}>
+                                Sách: <span className="font-normal text-slate-700">{bookTitle}</span>{' '}
                                 {barcode && (
-                                  <span className="font-mono text-gray-400">
+                                  <span className="font-mono text-slate-400">
                                     ({barcode})
                                   </span>
                                 )}
@@ -420,7 +420,7 @@ export const MyFinesPage: React.FC = () => {
                       </TableCell>
 
                       {/* Amount */}
-                      <TableCell className="font-mono font-medium text-gray-800 text-xs text-right whitespace-nowrap">
+                      <TableCell className="font-mono font-medium text-slate-700 text-xs text-right whitespace-nowrap">
                         {formatCurrencyVND(fine.amount)}
                       </TableCell>
 
@@ -430,11 +430,11 @@ export const MyFinesPage: React.FC = () => {
                       </TableCell>
 
                       {/* Remaining */}
-                      <TableCell className="font-mono font-bold text-xs text-right whitespace-nowrap">
+                      <TableCell className="font-mono font-semibold text-xs text-right whitespace-nowrap">
                         {fine.remaining_amount > 0 ? (
                           <span className="text-red-600">{formatCurrencyVND(fine.remaining_amount)}</span>
                         ) : (
-                          <span className="text-emerald-600">0 đ</span>
+                          <span className="text-emerald-600 font-medium">0 đ</span>
                         )}
                       </TableCell>
 

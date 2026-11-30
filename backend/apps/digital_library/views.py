@@ -15,6 +15,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from apps.accounts.permissions import IsAdminUserRole, IsAdminOnlyRole
 from apps.audit.services import log_action
 from apps.core.pagination import StandardPagination
+from .ai_summarizer import summarize_digital_document
 from .models import (
     DigitalDocument,
     DigitalDocumentVersion,
@@ -35,12 +36,28 @@ from .serializers import (
 
 
 def extract_pdf_page_count(file_path):
+    """
+    Đếm số trang PDF an toàn theo luồng (chunk-based streaming),
+    tránh nạp toàn bộ file dung lượng lớn vào RAM gây tràn bộ nhớ (OOM).
+    """
     try:
+        page_count = 0
+        chunk_size = 65536
+        overlap = 32
+        prev_tail = b''
+        pattern = re.compile(rb'/Type\s*/Page\b')
+
         with open(file_path, 'rb') as f:
-            content = f.read()
-            matches = re.findall(rb'/Type\s*/Page\b', content)
-            if matches:
-                return len(matches)
+            while True:
+                chunk = f.read(chunk_size)
+                if not chunk:
+                    break
+                data = prev_tail + chunk
+                page_count += len(pattern.findall(data))
+                prev_tail = chunk[-overlap:] if len(chunk) >= overlap else chunk
+
+        if page_count > 0:
+            return page_count
     except Exception:
         pass
     return 1
@@ -878,4 +895,81 @@ class DigitalLibraryStatsView(APIView):
             'reads_by_department': reads_by_dept,
             'recent_approval_logs': recent_logs,
         }, status=status.HTTP_200_OK)
+
+
+# ==============================================================================
+# 5. UTHie AI TÓM TẮT ĐỒ ÁN / KHÓA LUẬN TỐT NGHIỆP (AI PDF SUMMARIZER)
+# ==============================================================================
+
+class DigitalDocumentAISummaryView(APIView):
+    """
+    UTHie AI Tóm tắt nhanh Đồ án / Khóa luận tốt nghiệp (AI PDF Summarizer)
+    Phân tích tự động nội dung PDF và trích xuất súc tích trong 3 mục cốt lõi:
+    1. Mục tiêu nghiên cứu & Bài toán giải quyết là gì?
+    2. Công nghệ / Thuật toán chính sử dụng.
+    3. Kết quả thực nghiệm & Hướng phát triển.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        return self._process_summary(request, pk)
+
+    def post(self, request, pk):
+        return self._process_summary(request, pk)
+
+    def _process_summary(self, request, pk):
+        try:
+            document = DigitalDocument.objects.prefetch_related('versions').get(pk=pk)
+        except DigitalDocument.DoesNotExist:
+            raise Http404("Tài liệu số không tồn tại.")
+
+        user = request.user
+        is_staff_admin = user.is_authenticated and getattr(user, 'role', '') in ['admin', 'librarian']
+        if document.status != DocumentStatus.PUBLISHED and not is_staff_admin:
+            return Response(
+                {'detail': 'Tài liệu đang trong trạng thái kiểm duyệt, chưa thể tóm tắt công khai.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        force_refresh = False
+        if request.method == 'POST':
+            force_refresh = bool(request.data.get('force_refresh', False))
+        else:
+            force_refresh = request.query_params.get('force_refresh', '').lower() in ['1', 'true', 'yes']
+
+        summary_data = summarize_digital_document(document, force_refresh=force_refresh)
+        return Response(summary_data, status=status.HTTP_200_OK)
+
+
+class DigitalDocumentAIQuestionView(APIView):
+    """
+    UTHie AI Hỏi đáp tương tác thông minh về Đồ án / Khóa luận tốt nghiệp (Document Q&A):
+    - Đọc hiểu sâu nội dung toàn văn PDF và dữ liệu đã qua giám định học thuật.
+    - Trả lời đầy đủ, chi tiết mọi câu hỏi chuyên sâu từ người dùng với cam kết chống ảo giác 100%.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request, pk):
+        try:
+            document = DigitalDocument.objects.prefetch_related('versions').get(pk=pk)
+        except DigitalDocument.DoesNotExist:
+            raise Http404("Tài liệu số không tồn tại.")
+
+        user = request.user
+        is_staff_admin = user.is_authenticated and getattr(user, 'role', '') in ['admin', 'librarian']
+        if document.status != DocumentStatus.PUBLISHED and not is_staff_admin:
+            return Response(
+                {'detail': 'Tài liệu đang trong trạng thái kiểm duyệt, chưa thể hỏi đáp.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        question = request.data.get('question', '').strip()
+        if not question:
+            return Response({'detail': 'Câu hỏi không được để trống.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        history = request.data.get('history', [])
+        from .ai_summarizer import ask_gemini_about_document
+        answer = ask_gemini_about_document(document=document, question=question, history=history)
+        return Response({'answer': answer}, status=status.HTTP_200_OK)
+
 

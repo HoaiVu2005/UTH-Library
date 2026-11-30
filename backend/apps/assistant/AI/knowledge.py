@@ -57,9 +57,51 @@ CIRCULATION_POLICIES_DATA = {
         "policy_note": "Giảng viên/Thầy cô được mượn tối đa 10 cuốn trong 30 ngày. Gia hạn trực tuyến 1 lần (+7 ngày).",
     },
     "fine_rate_vnd_per_day": 2000,
-    "fine_rule": "2.000 VNĐ / cuốn / ngày trễ hạn. Bạn đọc nợ phạt có thể xem chi tiết và nộp phạt trực tuyến tại mục 'Tiền phạt' (/fines) hoặc quầy lưu thông.",
+    "fine_rule": "CHÍNH XÁC là 2.000 VNĐ / cuốn / ngày trễ hạn (TUYỆT ĐỐI KHÔNG PHẢI 5.000 VNĐ). Bạn đọc nợ phạt có thể xem chi tiết và nộp phạt trực tuyến tại mục 'Tiền phạt' (/fines) hoặc quầy lưu thông.",
+    "fee_and_card_rule": (
+        "QUY ĐỊNH CHUẨN XÁC VỀ LỆ PHÍ CẤP THẺ 100.000 VNĐ VÀ MƯỢN SÁCH: "
+        "1. LỆ PHÍ CẤP THẺ BẠN ĐỌC MỚI (LÀM THẺ / MỞ TÀI KHOẢN THƯ VIỆN): "
+        "   - Đúng theo nghiệp vụ thủ thư: Lệ phí cấp thẻ thư viện mới là 100.000 VNĐ / thẻ (thời hạn 1 năm học). "
+        "   - Hình thức thu: Thủ thư thu trực tiếp tại Quầy lưu thông bằng Tiền mặt (in biên lai thu phí) HOẶC sinh viên quét mã chuyển khoản VietQR SePay (Sacombank) 100.000 VNĐ để hệ thống tự động đối soát và kích hoạt thẻ. "
+        "   - Sau khi hoàn tất nộp phí 100.000 VNĐ, tài khoản bạn đọc được kích hoạt đầy đủ quyền mượn sách và in thẻ kèm mã vạch Code128. "
+        "2. CHI PHÍ MƯỢN SÁCH HỌC TẬP (KHI ĐÃ CÓ THẺ): "
+        "   - Mượn sách là HOÀN TOÀN MIỄN PHÍ (0 ĐỒNG), thư viện KHÔNG thu tiền đặt cọc hay thế chân tài liệu. "
+        "   - Sinh viên được mượn tối đa 5 cuốn trong 14 ngày (gia hạn online 1 lần +7 ngày). "
+        "3. CHI PHÍ PHÁT SINH KHI VI PHẠM: "
+        "   - Phí phạt trễ hạn: 2.000 VNĐ / cuốn / ngày trễ. "
+        "   - Làm hỏng/mất sách: Bồi thường theo % giá bìa + 20.000 VNĐ phí xử lý kỹ thuật."
+    ),
     "reservation_hold_hours": 48,
-    "reservation_rule": "Khi yêu cầu mượn có sách sẵn sàng, thư viện chờ bạn đọc đến nhận trong 48 giờ (hoặc 3 ngày làm việc). Quá thời hạn, lượt mượn được chuyển cho người tiếp theo trong hàng chờ.",
+    "reservation_hold_days": 3,
+    "reservation_rule": (
+        "Quy chế Đặt trước tài liệu Thư viện UTH (Chuẩn hóa 2 giai đoạn: Vận chuyển ra quầy & Đã sẵn sàng): "
+        "1. Quy trình 2 giai đoạn: "
+        "- Khi bạn đọc bấm đặt trước sách: Bản sao được giữ riêng và chuyển sang trạng thái 'Đang chờ vận chuyển' (thủ thư chuẩn bị sách từ kho). "
+        "- Khi thủ thư mang sách ra Quầy lưu thông và xác nhận trên hệ thống: Sách chuyển sang trạng thái 'Đã sẵn sàng' (bắt đầu tính thời hạn giữ sách 3 ngày làm việc để bạn đọc đến nhận). "
+        "2. Chính sách hủy đặt trước & Phạt No-show: "
+        "- HỦY MIỄN PHÍ (KHÔNG TÍNH VI PHẠM, 0 NO-SHOW): "
+        "  + Hủy trong vòng 1 tiếng (thời gian ân hạn 60 phút) kể từ khi đặt trước (dù sách đã ra quầy hay chưa). "
+        "  + HOẶC Hủy bất cứ lúc nào khi sách vẫn ở trạng thái 'Đang chờ vận chuyển' (chưa được thủ thư đem ra quầy). "
+        "  + HOẶC Hủy khi đang ở 'Hàng chờ đặt trước' (Pending queue). "
+        "  Khi hủy miễn phí, sách lập tức được tự động chuyển cho bạn đọc tiếp theo trong hàng đợi hoặc trả về kho sách khả dụng. "
+        "- HỦY BỊ TÍNH VI PHẠM (1 LẦN NO-SHOW): "
+        "  + Chỉ bị tính 1 lần vi phạm khi: Sách ĐÃ ĐƯỢC thủ thư đem ra quầy ('Đã sẵn sàng') VÀ đã quá 1 tiếng kể từ lúc đặt trước mà bạn đọc chủ động bấm hủy trên web. "
+        "  + HOẶC bạn đọc để sách hết hạn 3 ngày mà không đến nhận sách tại quầy. "
+        "3. Chế tài 3 lần No-show: Nếu tích lũy đủ 3 lần vi phạm No-show trong vòng 90 ngày, tài khoản sẽ TỰ ĐỘNG BỊ KHÓA QUYỀN MƯỢN SÁCH TRONG 30 NGÀY (Lý do: 'Khóa do 3 lần không đến nhận sách đúng hẹn'). "
+        "4. Phí phạt tiền: Việc hủy sách hoặc vi phạm no-show KHÔNG BỊ PHẠT TIỀN (chỉ ghi nhận lượt vi phạm no-show tính vào ngưỡng 3 lần để khóa thẻ 30 ngày)."
+    ),
+}
+
+# ─── 2.1 QUY ĐỊNH BỒI THƯỜNG HƯ HẠI, MẤT SÁCH VÀ CHẾ TÀI ──────────────────────
+COMPENSATION_AND_DAMAGE_RULES = {
+    "damage_tiers": [
+        "Hỏng nhẹ (gấp nếp trang, viết vẽ bẩn dưới 5 trang, không mất chữ, không rách nội dung): Bồi thường 20% giá bìa sách.",
+        "Hỏng vừa (rách bìa, bong tróc gáy sách, ẩm mốc nhẹ, rách/mất dưới 10% số trang nhưng nội dung chính còn đọc được): Bồi thường 50% giá bìa sách.",
+        "Hỏng nặng (ẩm mốc mục nát toàn bộ, rách mất nhiều trang nội dung quan trọng, không thể tiếp tục phục vụ): Bồi thường 100% giá bìa sách như trường hợp mất sách.",
+    ],
+    "lost_book_rule": "Mất sách: Bồi thường 100% giá bìa sách (theo giá niêm yết trong hệ thống thư viện) + 20.000 VNĐ phí xử lý kỹ thuật/nghiệp vụ lưu thông + Tiền phạt trễ hạn tính đến thời điểm khai báo mất (nếu sách đã quá hạn: 2.000 VNĐ/cuốn/ngày).",
+    "disciplinary_rule": "Chế tài khóa thẻ: Khi bạn đọc có sách quá hạn chưa trả hoặc phát sinh nợ phạt/bồi thường chưa thanh toán, hệ thống sẽ tạm khóa quyền mượn sách mới. Để mở khóa thẻ: Bạn đọc chỉ cần trả sách và thanh toán nợ (tại quầy lưu thông hoặc thanh toán online qua VietQR tại mục 'Tiền phạt' /fines). Hệ thống sẽ tự động mở khóa thẻ tức thì ngay khi thanh toán thành công.",
+    "formula_summary": "Tổng tiền nộp khi mất sách = Giá bìa sách + Phí xử lý (20.000 VNĐ) + Tiền phạt quá hạn (Số ngày trễ x 2.000 VNĐ/ngày).",
 }
 
 # ─── 3. QUY TRÌNH MƯỢN TRẢ SÁCH TẠI THƯ VIỆN UTH ──────────────────────────────
@@ -82,12 +124,15 @@ CIRCULATION_PROCEDURES_DATA = {
     "renew": [
         "Đăng nhập cổng Thư viện UTH, vào mục 'Sách của tôi' (/loans).",
         "Tại cuốn sách còn hạn mượn, bấm nút 'Gia hạn +7d'. Sách sẽ được cộng thêm 7 ngày vào hạn trả.",
-        "Lưu ý: Sách đã quá hạn hoặc sách đang có người khác mượn sách trong hàng chờ sẽ không thể gia hạn online.",
+        "Mỗi cuốn sách chỉ được gia hạn trực tuyến 1 LẦN DUY NHẤT (+7 ngày).",
+        "Lưu ý: Sách đã quá hạn hoặc sách đang có người khác đặt trước trong hàng chờ sẽ không thể gia hạn online.",
+        "Nếu bạn đọc đang về quê hoặc đi công tác: Cần dùng điện thoại truy cập mục /loans để gia hạn trước ngày hết hạn nhằm tránh bị phạt phí quá hạn (2.000 VNĐ/cuốn/ngày).",
     ],
     "reserve": [
-        "Khi sách hết bản sẵn hoặc muốn giữ sách trước, bấm nút 'Mượn sách' / 'Chờ nhận sách' trên thẻ sách hoặc trang chi tiết.",
-        "Nếu còn bản sẵn: Sách chuyển trạng thái sẵn sàng chờ nhận sách tại quầy trong 48 giờ.",
-        "Nếu hết bản sẵn: Bạn đọc được xếp số thứ tự trong hàng chờ và nhận thông báo ngay khi có sách trả lại.",
+        "Mục quản lý: 'Đặt trước & Chờ nhận sách' (/reservations).",
+        "Quy trình 2 giai đoạn: Khi bạn đọc đặt trước, sách ở trạng thái 'Đang chờ vận chuyển' (thủ thư chuẩn bị sách). Khi thủ thư mang sách ra quầy và xác nhận trên hệ thống, sách chuyển sang 'Đã sẵn sàng' (giữ trong 3 ngày làm việc để bạn đọc đến nhận).",
+        "Hủy đặt trước miễn phí (0 vi phạm no-show): Hủy trong vòng 1 tiếng (60 phút) kể từ khi đặt HOẶC hủy khi sách chưa đem ra quầy ('Đang chờ vận chuyển') HOẶC hủy khi ở hàng chờ (Pending). Sách sẽ tự động chuyển cho bạn đọc tiếp theo trong hàng đợi hoặc hoàn trả về kho khả dụng.",
+        "Hủy bị tính vi phạm No-show (1 lần): Hủy khi sách ĐÃ ở quầy ('Đã sẵn sàng') VÀ đã quá 1 tiếng kể từ lúc đặt trước, HOẶC để quá hạn 3 ngày không đến nhận sách. Tích lũy đủ 3 lần vi phạm No-show trong 90 ngày sẽ bị tạm khóa quyền mượn sách 30 ngày.",
     ],
 }
 
@@ -171,6 +216,8 @@ ACADEMIC_FACULTIES_DATA = {
     },
 }
 
+from .books import get_catalog_overview_summary
+
 # ─── 5. QUY TẮC NHẬN DIỆN VÀ PHẢN HỒI THÔNG MINH ──────────────────────────────
 def build_uth_knowledge_prompt() -> str:
     """Tạo chuỗi dữ liệu tri thức đầy đủ để nạp trực tiếp vào prompt của Gemini."""
@@ -185,6 +232,8 @@ def build_uth_knowledge_prompt() -> str:
     for k, v in ACADEMIC_FACULTIES_DATA.items():
         faculties_text += f"   - Ngành {v['name']} ({v['faculty']}): Môn học cốt lõi gồm {v['core_subjects']}\n"
 
+    catalog_overview = get_catalog_overview_summary()
+
     return f"""
 [DỮ LIỆU CHUẨN XÁC VỀ HỆ THỐNG THƯ VIỆN ĐẠI HỌC GIAO THÔNG VẬN TẢI TP.HCM (UTH)]:
 1. Hệ thống 3 cơ sở và giờ mở cửa:
@@ -194,15 +243,29 @@ def build_uth_knowledge_prompt() -> str:
 2. Quy định lưu thông:
    - Sinh viên: {CIRCULATION_POLICIES_DATA['student']['policy_note']}
    - Giảng viên: {CIRCULATION_POLICIES_DATA['lecturer']['policy_note']}
+   - Chi phí làm thẻ và mượn sách: {CIRCULATION_POLICIES_DATA['fee_and_card_rule']}
    - Phí phạt quá hạn: {CIRCULATION_POLICIES_DATA['fine_rule']}
-   - Chờ nhận sách mượn sách: {CIRCULATION_POLICIES_DATA['reservation_rule']}
+   - Đặt trước tài liệu: {CIRCULATION_POLICIES_DATA['reservation_rule']}
 
-3. Quy trình lưu thông:
+3. Quy định bồi thường hư hại, mất sách và chế tài tài khoản:
+   - Hỏng nhẹ (gấp nếp, viết bẩn nhẹ dưới 5 trang): Bồi thường 20% giá bìa sách.
+   - Hỏng vừa (rách bìa, bong gáy, mất dưới 10% số trang): Bồi thường 50% giá bìa sách.
+   - Hỏng nặng hoặc Làm mất sách: Bồi thường 100% giá bìa sách + 20.000 VNĐ phí xử lý kỹ thuật/nghiệp vụ.
+   - Tiền phạt trễ hạn (nếu có): 2.000 VNĐ / cuốn / ngày trễ hạn.
+   - Công thức tính bồi thường khi mất sách: Tổng = Giá bìa sách + 20.000đ phí xử lý + (Số ngày trễ x 2.000đ).
+   - Quy chế khóa và mở thẻ:
+     + Tài khoản có sách quá hạn chưa trả hoặc nợ phạt/bồi thường sẽ bị tạm khóa mượn sách mới (thanh toán online tại /fines hoặc tại quầy là mở khóa tức thì).
+     + Tài khoản đạt 3 lần no-show (quá hạn nhận sách 3 ngày hoặc hủy sách khi đã ở quầy quá 1 tiếng đủ 3 lần trong 90 ngày) sẽ bị khóa quyền mượn 30 ngày (lý do: Khóa do 3 lần không đến nhận sách đúng hẹn).
+
+4. Quy trình lưu thông:
    - Mượn sách: Tìm mã kệ trên cổng (/search) -> Đến kho lấy sách -> Quét mã thẻ sinh viên và mã sách tại Quầy lưu thông.
    - Trả sách: Sinh viên PHẢI TRỰC TIẾP mang sách cùng Thẻ sinh viên đến Quầy lưu thông. Thủ thư sẽ quét mã thẻ của chính sinh viên và mã vạch Code128 trên sách để ghi nhận trả sách. TUYỆT ĐỐI KHÔNG ĐƯỢC NHỜ BẠN BÈ TRẢ HỘ (vì bắt buộc phải quét mã thẻ của sinh viên chính chủ tại quầy) và Thư viện UTH KHÔNG DÙNG tủ trả sách tự động.
-   - Gia hạn: Bạn đọc vào 'Sách của tôi' (/loans) bấm 'Gia hạn +7d' (sách quá hạn hoặc bị người khác mượn sách thì không gia hạn được).
-   - Mượn sách: Bấm chờ nhận sách trực tiếp trên hệ thống; chờ nhận sách trong 48 giờ khi sách có sẵn tại quầy.
+   - Gia hạn: Bạn đọc vào 'Sách của tôi' (/loans) bấm 'Gia hạn +7d' (mỗi cuốn chỉ gia hạn trực tuyến 1 lần duy nhất +7 ngày; sách quá hạn hoặc có người đặt trước trong hàng chờ thì không gia hạn được).
+   - Đặt trước / Chờ nhận sách: Quản lý tại 'Đặt trước & Chờ nhận sách' (/reservations). Khi đặt trước, sách ở trạng thái 'Đang chờ vận chuyển' (thủ thư chuẩn bị sách). Khi thủ thư mang sách ra quầy và xác nhận trên hệ thống, sách chuyển sang 'Đã sẵn sàng' (giữ trong 3 ngày làm việc). Hủy miễn phí (0 vi phạm) nếu hủy trong vòng 1 tiếng, hoặc khi sách chưa ra quầy, hoặc khi ở hàng chờ. Chỉ tính vi phạm nếu hủy khi sách đã ở quầy quá 1 tiếng hoặc để quá hạn 3 ngày không đến nhận (đạt 3 lần trong 90 ngày bị khóa thẻ 30 ngày).
 
-4. Cơ cấu đào tạo và chuyên ngành tại UTH:
+5. Cơ cấu đào tạo và chuyên ngành tại UTH:
 {faculties_text}
+
+6. Danh mục thực tế các chuyên ngành và tài liệu hiện có trong kho UTH:
+{catalog_overview}
 """

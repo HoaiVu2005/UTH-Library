@@ -302,6 +302,7 @@ class BookDetailSerializer(serializers.ModelSerializer):
         return {
             'id': res.id,
             'status': res.status,
+            'is_placed_at_desk': getattr(res, 'is_placed_at_desk', False),
             'queue_position': getattr(res, 'queue_position', None),
             'hold_expires_at': res.hold_expires_at.isoformat() if res.hold_expires_at else None,
         }

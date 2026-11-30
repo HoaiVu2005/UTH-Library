@@ -139,7 +139,7 @@ SPECTACULAR_SETTINGS = {
 
 # CORS Settings
 CORS_ALLOW_CREDENTIALS = True
-cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost')
+cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', 'https://localhost:5173,https://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost')
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins.split(',') if origin.strip()]
 
 # JWT Settings
@@ -159,8 +159,11 @@ DEFAULT_FROM_EMAIL = os.getenv('EMAIL_FROM', 'Thư viện UTH <library@uth.edu.v
 
 # SePay / Bank Transfer Gateway Settings
 SEPAY_API_KEY = os.getenv('SEPAY_API_KEY', '')
+SEPAY_BANK_ID = os.getenv('SEPAY_BANK_ID', 'sacombank')
 SEPAY_BANK_ACCOUNT = os.getenv('SEPAY_BANK_ACCOUNT', '040117536833')
-SEPAY_BANK_NAME = os.getenv('SEPAY_BANK_NAME', 'Sacombank')
+SEPAY_BANK_NAME = os.getenv('SEPAY_BANK_NAME', 'Sacombank (STB)')
+SEPAY_BANK_BRANCH = os.getenv('SEPAY_BANK_BRANCH', 'Ngân hàng TMCP Sài Gòn Thương Tín')
+SEPAY_BANK_ACCOUNT_NAME = os.getenv('SEPAY_BANK_ACCOUNT_NAME', 'LE HOAI VU')
 
 # Logging configuration
 LOGGING = {

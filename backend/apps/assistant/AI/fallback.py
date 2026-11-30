@@ -29,8 +29,13 @@ def generate_smart_fallback(user_message: str, relevant_books: list, admin_stats
     if any(marker in msg for marker in tone_change_markers):
         return "Ừ, được. Từ giờ tao nói với mày tự nhiên, gọn và thẳng ý."
 
-    # Chào hỏi thông thường
-    if any(k == msg or msg.startswith(k + " ") for k in ["alo", "chào", "chao", "hi", "hello", "xin chào", "hey", "halo"]):
+    # Chào hỏi thuần túy (chỉ áp dụng khi câu ngắn và không chứa câu hỏi hay yêu cầu nghiệp vụ cụ thể)
+    is_pure_greeting = any(k == msg or (msg.startswith(k + " ") and len(msg.split()) <= 4) for k in ["alo", "chào", "chao", "hi", "hello", "xin chào", "hey", "halo"])
+    has_substantive_query = any(k in msg for k in [
+        "hỏi", "thắc mắc", "cho em", "cho mình", "sách", "mượn", "trả", "phạt", "hủy",
+        "đặt", "ở đâu", "mấy giờ", "giờ", "cơ sở", "tài liệu", "giáo trình", "tiền", "khóa thẻ"
+    ])
+    if is_pure_greeting and not has_substantive_query:
         return "Alo 😄 UTHie đây! Bạn muốn hỏi gì hay tám chuyện một chút?"
 
     university_stereotype_markers = ['vựa rau', 'nữ sinh', 'đại gia', 'cặp đại gia', 'gái đẹp', 'bao nuôi']
@@ -166,6 +171,50 @@ Bạn có thể tham khảo thêm nhiều giáo trình kỹ thuật và cơ khí
                 lines.append(f"{i}. **{s['student_name']}** ({s['card_code']}) - Sách: *{s['book_title']}* (Quá hạn {s['overdue_days']} ngày, phạt: {s['est_fine']:,}đ)")
             return "\n".join(lines)
 
+    # Quy chế Hủy đặt trước & Xử lý No-show (Chuẩn nghiệp vụ UTH Library)
+    is_cancel_reservation_query = (
+        any(k in msg for k in [
+            "hủy đặt", "huy dat", "hủy mượn", "huy muon", "hủy giữ", "huy giu", "hủy sách", "huy sach",
+            "hủy phiếu", "huy phieu", "hủy đơn", "huy don", "bận không đến", "bận nên hủy", "bận có hủy",
+            "không đến lấy", "khong den lay", "quên lấy sách", "không lấy sách", "no-show", "noshow",
+        ]) or (
+            any(k in msg for k in ["đặt trước", "dat truoc", "chờ nhận", "giữ chỗ", "giu cho", "đặt sách"])
+            and any(k in msg for k in ["hủy", "huy", "bận", "ban", "không lấy", "khong lay", "không đến", "khong den", "quên", "quen"])
+        ) or (
+            any(k in msg for k in ["hủy", "huy"])
+            and any(k in msg for k in ["khóa thẻ", "khoa the", "bị phạt", "bi phat", "vi phạm", "vi pham"])
+        )
+    )
+    if is_cancel_reservation_query:
+        return (
+            "Về việc **Hủy đặt trước sách** tại Thư viện UTH, bạn hoàn toàn có thể yên tâm theo quy chế sau:\n\n"
+            "1. **Các trường hợp HỦY MIỄN PHÍ (KHÔNG bị phạt, KHÔNG bị khóa thẻ):**\n"
+            "   - Hủy trong vòng **1 tiếng (60 phút)** kể từ thời điểm bấm đặt trước (thời gian ân hạn).\n"
+            "   - **HOẶC** Sách chưa được thủ thư đem ra quầy (trạng thái **'Đang chờ vận chuyển'**).\n"
+            "   - **HOẶC** Bạn đang ở **Hàng chờ đặt trước** (Pending queue) do chưa có sách sẵn tại quầy.\n"
+            "   *(Khi hủy trong các trường hợp này, sách sẽ tự động chuyển cho bạn đọc tiếp theo trong hàng chờ hoặc hoàn trả về kho lưu trữ)*.\n\n"
+            "2. **Trường hợp BỊ TÍNH 1 LẦN VI PHẠM NO-SHOW:**\n"
+            "   - Sách **ĐÃ ĐƯỢC thủ thư đem ra quầy ('Đã sẵn sàng')** VÀ đã **quá 1 tiếng** kể từ lúc đặt trước mà bạn chủ động bấm hủy.\n"
+            "   - **HOẶC** Bạn để sách quá hạn **3 ngày làm việc** tại quầy mà không đến nhận sách.\n\n"
+            "3. **Chế tài khóa thẻ:**\n"
+            "   - Hệ thống chỉ tạm dừng quyền mượn/đặt trước trong **30 ngày** khi bạn đọc tích lũy đủ **3 lần vi phạm No-show trong vòng 90 ngày**.\n"
+            "   - Vì vậy, nếu bạn mới đặt hoặc sách chưa được chuyển ra quầy thì việc hủy sẽ **không ảnh hưởng gì đến thẻ thư viện** của bạn nhé!"
+        )
+
+    # Ưu tiên giải đáp quy định mất sách / đền bù trước các câu hỏi nợ phạt cá nhân
+    if any(k in msg for k in ["mất sách", "làm mất", "hỏng sách", "rách sách", "bồi thường", "đền sách", "đền bù"]):
+        return (
+            "Quy định bồi thường và xử lý tài liệu hư hỏng / mất sách tại Thư viện UTH:\n"
+            "1. **Mức độ hư hại:**\n"
+            "   - Hỏng nhẹ (gấp nếp trang, viết bẩn dưới 5 trang): Bồi thường 20% giá bìa sách.\n"
+            "   - Hỏng vừa (rách bìa, bong gáy, mất dưới 10% số trang): Bồi thường 50% giá bìa sách.\n"
+            "   - Hỏng nặng hoặc Làm mất sách: Bồi thường 100% giá bìa sách + 20.000 VNĐ phí xử lý kỹ thuật.\n"
+            "2. **Tiền phạt quá hạn (nếu có):** 2.000 VNĐ / cuốn / ngày trễ hạn tính đến thời điểm báo mất.\n"
+            "3. **Công thức tính tổng tiền:**\n"
+            "   *Tổng tiền = Tiền bồi thường sách + Phí xử lý (20.000đ) + Tiền phạt trễ hạn (nếu có)*.\n"
+            "4. **Chế tài & Mở khóa thẻ:** Tài khoản sẽ tạm dừng mượn sách mới cho đến khi thanh toán nợ tại Quầy lưu thông hoặc qua mã VietQR tại mục 'Tiền phạt' (/fines). Hệ thống sẽ tự động mở khóa thẻ ngay khi thanh toán thành công!"
+        )
+
     # Bạn đọc cá nhân (Sinh viên / Giảng viên)
     if not is_admin and patron_context:
         if any(k in msg for k in ["sách của tôi", "tôi đang mượn", "sách mượn", "hạn trả", "khi nào trả"]):
@@ -189,6 +238,19 @@ Bạn có thể tham khảo thêm nhiều giáo trình kỹ thuật và cơ khí
                 return "Chính sách mượn sách dành cho Giảng viên UTH: Mượn tối đa 10 cuốn sách, thời hạn 30 ngày/lượt mượn. Mỗi cuốn được gia hạn trực tuyến 1 lần (+7 ngày) tại mục 'Sách của tôi'."
             return "Chính sách mượn sách dành cho Sinh viên UTH: Mượn tối đa 5 cuốn sách, thời hạn 14 ngày/lượt mượn. Mỗi cuốn được gia hạn trực tuyến 1 lần (+7 ngày) tại mục 'Sách của tôi'. Phí phạt trễ hạn là 2.000 VNĐ/cuốn/ngày."
 
+    if any(k in msg for k in ["mất sách", "làm mất", "hỏng sách", "rách sách", "bồi thường", "đền sách"]):
+        return (
+            "Quy định bồi thường và xử lý tài liệu hư hỏng / mất sách tại Thư viện UTH:\n"
+            "1. **Mức độ hư hại:**\n"
+            "   - Hỏng nhẹ (gấp nếp trang, viết bẩn dưới 5 trang): Bồi thường 20% giá bìa sách.\n"
+            "   - Hỏng vừa (rách bìa, bong gáy, mất dưới 10% số trang): Bồi thường 50% giá bìa sách.\n"
+            "   - Hỏng nặng hoặc Làm mất sách: Bồi thường 100% giá bìa sách + 20.000 VNĐ phí xử lý kỹ thuật.\n"
+            "2. **Tiền phạt quá hạn (nếu có):** 2.000 VNĐ / cuốn / ngày trễ hạn tính đến thời điểm báo mất.\n"
+            "3. **Công thức tính tổng tiền:**\n"
+            "   *Tổng tiền = Tiền bồi thường sách + Phí xử lý (20.000đ) + Tiền phạt trễ hạn (nếu có)*.\n"
+            "4. **Chế tài & Mở khóa thẻ:** Tài khoản sẽ tạm dừng mượn sách mới cho đến khi thanh toán nợ tại Quầy lưu thông hoặc qua mã VietQR tại mục 'Tiền phạt' (/fines). Hệ thống sẽ tự động mở khóa thẻ ngay khi thanh toán thành công!"
+        )
+
     if any(k in msg for k in ["phạt", "tiền phạt", "nợ phạt", "thanh toán phạt", "khoản phạt"]):
         return (
             "Để tra cứu chính xác bạn có khoản phạt nào tại Thư viện UTH hay không, "
@@ -206,6 +268,31 @@ Bạn có thể tham khảo thêm nhiều giáo trình kỹ thuật và cơ khí
             "⚠️ **Lưu ý quan trọng từ Thư viện UTH:**\n"
             "- **Không thể nhờ bạn bè trả hộ:** Thủ thư bắt buộc phải quét mã thẻ của chính sinh viên mượn tại quầy để đối soát và tất toán phiếu mượn.\n"
             "- Thư viện UTH không áp dụng tủ trả sách tự động, bạn vui lòng đến trực tiếp quầy lưu thông trong giờ mở cửa nhé!"
+        )
+
+    # Câu hỏi về phí mượn sách, mở thẻ, lệ phí cấp thẻ 100k
+    is_borrow_fee_or_100k_query = any(k in msg for k in [
+        "100k", "100.000", "100000", "tiền cọc", "đặt cọc", "dat coc", "thế chân", "the chan",
+        "mở thẻ bằng nạp", "nạp 100k", "nộp 100k", "đem 100k", "mất tiền mượn", "mượn sách có mất tiền",
+        "mượn sách mất phí", "phí mượn sách", "phí làm thẻ", "phí mở thẻ", "tiền làm thẻ", "phí cấp thẻ",
+        "bao nhiêu tiền", "cần bao nhiêu tiền", "mở tài khoản", "thu 100k"
+    ]) or (
+        any(k in msg for k in ["mượn sách", "mở thẻ", "làm thẻ", "mở tài khoản"])
+        and any(k in msg for k in ["mất tiền", "tốn tiền", "nộp tiền", "nạp tiền", "bao nhiêu tiền", "đóng tiền", "tiền cọc", "cọc", "bao nhiêu"])
+    )
+    if is_borrow_fee_or_100k_query:
+        return (
+            "Về lệ phí làm thẻ và chi phí mượn sách tại Thư viện UTH, quy định nghiệp vụ chuẩn xác như sau:\n\n"
+            "1. **Lệ phí cấp thẻ bạn đọc mới (Làm thẻ / Mở tài khoản thư viện): 100.000 VNĐ**\n"
+            "   - Theo đúng nghiệp vụ thủ thư: Lệ phí cấp thẻ thư viện mới cho bạn đọc là **100.000 VNĐ** (thời hạn sử dụng 1 năm học).\n"
+            "   - Bạn có thể đóng **Tiền mặt tại Quầy lưu thông** (thủ thư in biên lai thu phí) HOẶC **quét mã chuyển khoản VietQR SePay** để hệ thống tự động đối soát và kích hoạt thẻ tức thì.\n\n"
+            "2. **Chi phí mượn sách học tập (Khi đã có thẻ): HOÀN TOÀN MIỄN PHÍ (0 đồng)**\n"
+            "   - Khi thẻ đã được kích hoạt, bạn mượn giáo trình và tài liệu học tập **hoàn toàn miễn phí** (tối đa 5 cuốn trong 14 ngày, gia hạn online 1 lần +7 ngày).\n"
+            "   - Thư viện **không thu tiền đặt cọc** thế chân tài liệu.\n\n"
+            "3. **Phí phạt vi phạm (nếu có):**\n"
+            "   - Phí trễ hạn: **2.000 VNĐ / cuốn / ngày trễ**.\n"
+            "   - Bồi thường nếu làm mất hoặc hư hỏng tài liệu theo quy chế.\n\n"
+            "Như vậy, bạn chỉ cần hoàn tất lệ phí cấp thẻ **100.000 VNĐ** tại Quầy lưu thông là có thể mượn sách học tập hoàn toàn miễn phí suốt năm học nhé!"
         )
 
     if any(k in msg for k in ["cách mượn", "hướng dẫn mượn", "thủ tục mượn", "mượn như thế nào", "mượn sách thế nào", "quy trình mượn", "mượn sách làm sao"]):
@@ -228,9 +315,17 @@ Bạn có thể tham khảo thêm nhiều giáo trình kỹ thuật và cơ khí
     if relevant_books:
         lines = [f"Thư viện UTH hiện có {len(relevant_books)} tài liệu phù hợp với chủ đề bạn đang quan tâm:"]
         for i, b in enumerate(relevant_books, 1):
-            lines.append(f"{i}. **{b['title']}** - Tác giả: {b['authors']} (Còn sẵn: {b['available_copies']}/{b['total_copies']} bản)")
+            shelf_str = f" (Vị trí: {b['shelf_location']})" if b.get('shelf_location') else ""
+            lines.append(f"{i}. **{b['title']}** - Tác giả: {b['authors']} (Còn sẵn: {b['available_copies']}/{b['total_copies']} bản){shelf_str}")
         lines.append("\n👉 Bạn có thể nhấp trực tiếp vào các thẻ sách bên dưới để xem vị trí giá sách và đặt mượn trên hệ thống nhé!")
         return "\n".join(lines)
+
+    if is_book_query_intent(user_message, history=history) and not relevant_books:
+        return (
+            "Hiện tại trong kho Thư viện UTH chưa có sẵn đầu sách chính xác theo yêu cầu của bạn. "
+            "Bạn có thể tra cứu theo từ khóa chuyên ngành rộng hơn (như CNTT, Logistics, GTVT, Kinh tế...) "
+            "hoặc gửi biểu mẫu tại mục 'Đề xuất mua sách' (/suggestions) trên hệ thống để thư viện xem xét nhập bổ sung nhé!"
+        )
 
     if chat_mode == 'conversation':
         return f"Mình đang nghe đây. Bạn nói thêm một chút về “{user_message}” nhé — bạn muốn mình góp ý, giải thích hay chỉ ngồi tám cùng bạn?"

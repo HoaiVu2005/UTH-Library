@@ -19,6 +19,9 @@ import {
   ChevronDown,
   FileText,
   AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Eye,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Input } from '@/components/ui/Input';
@@ -117,6 +120,15 @@ export const CopiesManagementPage: React.FC = () => {
   const [pageSize, setPageSize] = useState<number>(5);
   const [totalRecords, setTotalRecords] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [counts, setCounts] = useState<{ [key: string]: number }>({
+    all: 0,
+    available: 0,
+    borrowed: 0,
+    reserved: 0,
+    damaged: 0,
+    lost: 0,
+    withdrawn: 0,
+  });
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Batch Create Modal State
@@ -301,6 +313,9 @@ export const CopiesManagementPage: React.FC = () => {
       }
       setTotalRecords(res.data?.meta?.total || 0);
       setTotalPages(res.data?.meta?.total_pages || 1);
+      if (res.data?.counts) {
+        setCounts(res.data.counts);
+      }
     } catch (err) {
       console.error('Failed to fetch copies', err);
     } finally {
@@ -592,127 +607,41 @@ export const CopiesManagementPage: React.FC = () => {
       {/* Filter and Search Bar */}
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
-          {/* Segmented Filter Tabs: Soft Colored Pills */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
-            {/* Tất cả */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === ''
-                  ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs'
-                  : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
-              )}
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-500" />
-              <span>Tất cả trạng thái</span>
-            </button>
-
-            {/* Sẵn sàng */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('available');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'available'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
-                  : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
-              )}
-            >
-              <span>Sẵn sàng</span>
-            </button>
-
-            {/* Đang mượn */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('borrowed');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'borrowed'
-                  ? 'bg-teal-50 text-brand border-brand shadow-2xs'
-                  : 'bg-teal-50/60 text-brand border-teal-200/80 hover:bg-teal-100/70'
-              )}
-            >
-              <span>Đang mượn</span>
-            </button>
-
-            {/* Đang chờ nhận sách */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('reserved');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'reserved'
-                  ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs'
-                  : 'bg-blue-50/60 text-blue-700 border-blue-200/80 hover:bg-blue-100/70'
-              )}
-            >
-              <span>Đang chờ nhận sách</span>
-            </button>
-
-            {/* Hư hỏng */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('damaged');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'damaged'
-                  ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs'
-                  : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
-              )}
-            >
-              <span>Hư hỏng / Bảo trì</span>
-            </button>
-
-            {/* Báo mất */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('lost');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'lost'
-                  ? 'bg-red-50 text-red-600 border-red-300 shadow-2xs'
-                  : 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70'
-              )}
-            >
-              <span>Báo mất</span>
-            </button>
-
-            {/* Đã thanh lý */}
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('withdrawn');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'withdrawn'
-                  ? 'bg-gray-100 text-gray-800 border-gray-300 shadow-2xs'
-                  : 'bg-gray-50 text-gray-600 border-gray-200/80 hover:bg-gray-100'
-              )}
-            >
-              <span>Đã thanh lý</span>
-            </button>
+          {/* Segmented Filter Tabs: Synchronized Segmented Pill Bar */}
+          <div className="border-b border-gray-100 pb-3">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+              {[
+                { key: '', label: 'Tất cả', icon: Layers, count: counts.all },
+                { key: 'available', label: 'Sẵn sàng', icon: CheckCircle2, count: counts.available },
+                { key: 'borrowed', label: 'Đang mượn', icon: BookOpen, count: counts.borrowed },
+                { key: 'reserved', label: 'Chờ nhận sách', icon: Clock, count: counts.reserved },
+                { key: 'damaged', label: 'Hư hỏng', icon: AlertTriangle, count: counts.damaged },
+                { key: 'lost', label: 'Báo mất', icon: AlertTriangle, count: counts.lost },
+                { key: 'withdrawn', label: 'Đã thanh lý', icon: Trash2, count: counts.withdrawn },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = statusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(tab.key);
+                      setPage(1);
+                    }}
+                    className={cn(
+                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                      isActive
+                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    )}
+                  >
+                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
+                    <span>{tab.label} ({tab.count})</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Search Controls & Pagination Limit */}
@@ -862,12 +791,12 @@ export const CopiesManagementPage: React.FC = () => {
             <Table containerClassName="border-0 shadow-none rounded-none">
               <TableHeader>
                 <TableRow className="bg-gray-50/90 text-gray-500 text-[11px] font-semibold uppercase tracking-wider">
-                  <TableHead className="w-16">Mã</TableHead>
-                  <TableHead>Tài liệu & Tác giả</TableHead>
-                  <TableHead className="w-52">Vị trí lưu kho</TableHead>
-                  <TableHead className="w-28 text-center">Hình thức</TableHead>
-                  <TableHead className="w-24 text-center">Số lượng</TableHead>
-                  <TableHead className="w-36 text-center">Trạng thái</TableHead>
+                  <TableHead className="w-16 whitespace-nowrap">Mã</TableHead>
+                  <TableHead className="whitespace-nowrap min-w-[200px]">Tài liệu & Tác giả</TableHead>
+                  <TableHead className="w-52 whitespace-nowrap">Vị trí lưu kho</TableHead>
+                  <TableHead className="w-28 text-center whitespace-nowrap">Hình thức</TableHead>
+                  <TableHead className="w-24 text-center whitespace-nowrap">Số lượng</TableHead>
+                  <TableHead className="w-36 text-center whitespace-nowrap">Trạng thái</TableHead>
                   <TableHead className="w-32 text-center whitespace-nowrap">Mã vạch</TableHead>
                   <TableHead className="w-20 text-center whitespace-nowrap">Thao tác</TableHead>
                 </TableRow>
@@ -1127,12 +1056,12 @@ export const CopiesManagementPage: React.FC = () => {
                                   <table className="w-full text-left text-xs">
                                     <thead className="bg-slate-100/80 text-slate-600 font-semibold text-[11px] uppercase tracking-wider">
                                       <tr>
-                                        <th className="py-2.5 px-3.5 w-16">ID</th>
-                                        <th className="py-2.5 px-3.5">Mã vạch Code128</th>
-                                        <th className="py-2.5 px-3.5">Vị trí kệ</th>
-                                        <th className="py-2.5 px-3.5 text-center">Hình thức</th>
-                                        <th className="py-2.5 px-3.5 text-center">Trạng thái</th>
-                                        <th className="py-2.5 px-3.5 text-center w-36">Thao tác</th>
+                                        <th className="py-2.5 px-3.5 w-16 whitespace-nowrap">ID</th>
+                                        <th className="py-2.5 px-3.5 whitespace-nowrap min-w-[180px]">Mã vạch Code128</th>
+                                        <th className="py-2.5 px-3.5 whitespace-nowrap">Vị trí kệ</th>
+                                        <th className="py-2.5 px-3.5 text-center whitespace-nowrap">Hình thức</th>
+                                        <th className="py-2.5 px-3.5 text-center whitespace-nowrap">Trạng thái</th>
+                                        <th className="py-2.5 px-3.5 text-center w-36 whitespace-nowrap">Thao tác</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 bg-white">
@@ -1144,9 +1073,9 @@ export const CopiesManagementPage: React.FC = () => {
                                           : false;
                                         return (
                                           <tr key={copy.id} className={cn('hover:bg-teal-50/15 transition-colors', isMatchingFilter && 'bg-amber-50/40')}>
-                                          <td className="py-2 px-3.5 font-mono text-slate-400 text-[11px]">#{copy.id}</td>
-                                          <td className="py-2 px-3.5">
-                                            <span className="font-mono font-bold text-slate-800 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 text-xs">
+                                          <td className="py-2 px-3.5 font-mono text-slate-400 text-[11px] whitespace-nowrap">#{copy.id}</td>
+                                          <td className="py-2 px-3.5 whitespace-nowrap min-w-[180px]">
+                                            <span className="font-mono font-bold text-slate-800 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 text-xs whitespace-nowrap select-all break-keep inline-block">
                                               {copy.barcode}
                                             </span>
                                           </td>
@@ -1311,17 +1240,21 @@ export const CopiesManagementPage: React.FC = () => {
                         </TableCell>
 
                         {/* Barcode */}
-                        <TableCell className="text-center whitespace-nowrap">
-                          <Button
-                            variant="secondary"
-                            size="xs"
-                            onClick={() => setBarcodeModalCopy(copy)}
-                            className="text-[11px] h-7 px-3 shadow-2xs whitespace-nowrap inline-flex items-center gap-1.5 border border-teal-200 text-brand bg-teal-50/80 hover:bg-teal-100 rounded-lg transition-colors font-semibold"
-                            title="Xem chi tiết tem nhãn mã vạch"
-                          >
-                            <BarcodeIcon className="w-3.5 h-3.5 text-brand shrink-0" />
-                            <span>Xem</span>
-                          </Button>
+                        <TableCell className="text-center whitespace-nowrap min-w-[190px]">
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 shadow-2xs">
+                            <BarcodeIcon className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                            <span className="font-mono text-xs font-semibold text-slate-800 tracking-normal whitespace-nowrap select-all break-keep">
+                              {copy.barcode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setBarcodeModalCopy(copy)}
+                              className="p-0.5 text-slate-400 hover:text-teal-600 rounded transition-colors ml-0.5 cursor-pointer"
+                              title="Xem chi tiết tem nhãn mã vạch"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </TableCell>
 
                         {/* Actions */}

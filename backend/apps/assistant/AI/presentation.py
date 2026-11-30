@@ -96,6 +96,9 @@ def is_simple_conversation_query(user_message: str, chat_mode: str) -> bool:
         '1 đằng', 'một đằng', '1 nẻo', 'một nẻo', 'lạc đề', 'sai rồi', 'thế nào',
         'quan điểm', 'chia sẻ', 'cảm nghĩ', 'vui vẻ', 'tám', 'chém gió', 'nghĩ gì',
         'hả', 'ủa', 'gì cơ', 'sao vậy', 'sao thế',
+        'thẻ', 'khóa', 'mở thẻ', 'làm thẻ', 'tiền', 'phí', 'lệ phí', 'bao nhiêu', 'khi nào',
+        'quy định', 'nội quy', 'quy chế', 'mượn', 'trả', 'phạt', 'gia hạn', 'đặt trước',
+        'no-show', 'noshow', 'hạn', 'cơ sở', 'giờ', 'quầy',
     ]
     return not any(marker in msg for marker in detailed_markers)
 
@@ -113,6 +116,10 @@ def get_generation_max_output_tokens(user_message: str, chat_mode: str) -> int:
 def compact_simple_reply(reply: str, user_message: str, is_admin: bool = False) -> str:
     chat_mode = classify_chat_mode(user_message, is_admin=is_admin)
     if not reply or not is_simple_conversation_query(user_message, chat_mode):
+        return reply
+
+    # Nếu câu trả lời có định dạng cấu trúc, gạch đầu dòng hoặc xuống dòng thì giữ nguyên
+    if '\n' in reply.strip() or any(marker in reply for marker in ['•', '- ', '* ', '1.', '2.', '**']):
         return reply
 
     normalized = re.sub(r'\s+', ' ', reply).strip()

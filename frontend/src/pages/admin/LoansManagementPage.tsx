@@ -17,6 +17,7 @@ import {
   User,
   Barcode as BarcodeIcon,
   Printer,
+  Eye,
 } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
@@ -326,71 +327,71 @@ export const LoansManagementPage: React.FC = () => {
         <CardContent className="p-4 space-y-3">
           {/* Segmented Filter Tabs & Date Filter */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Tất cả */}
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
               <button
+                type="button"
                 onClick={() => handleTabChange('all')}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   activeTab === 'all'
-                    ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs'
-                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
+                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                 )}
               >
-                <Layers className="w-3.5 h-3.5 text-slate-500" />
+                <Layers className="w-3.5 h-3.5" />
                 <span>Tất cả ({counts.total})</span>
               </button>
 
-              {/* Đang mượn */}
               <button
+                type="button"
                 onClick={() => handleTabChange('active')}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   activeTab === 'active'
-                    ? 'bg-teal-50 text-brand border-brand shadow-2xs'
-                    : 'bg-teal-50/60 text-brand border-teal-200/80 hover:bg-teal-100/70'
+                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                 )}
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>Đang mượn ({counts.active})</span>
               </button>
 
-              {/* Sách quá hạn */}
               <button
+                type="button"
                 onClick={() => handleTabChange('overdue')}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-bold rounded-full border transition-all duration-150 flex items-center gap-1.5',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   activeTab === 'overdue'
-                    ? 'bg-red-50 text-red-600 border-red-300 shadow-2xs'
-                    : 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70'
+                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                 )}
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>Sách quá hạn ({counts.overdue})</span>
               </button>
 
-              {/* Đã trả */}
               <button
+                type="button"
                 onClick={() => handleTabChange('returned')}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   activeTab === 'returned'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
-                    : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
+                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                 )}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Đã trả ({counts.returned})</span>
               </button>
 
-              {/* Báo mất */}
               <button
+                type="button"
                 onClick={() => handleTabChange('lost')}
                 className={cn(
-                  'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
                   activeTab === 'lost'
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs'
-                    : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
+                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                 )}
               >
                 <XCircle className="w-3.5 h-3.5" />
@@ -542,6 +543,7 @@ export const LoansManagementPage: React.FC = () => {
                                 <img
                                   src={l.patron_avatar}
                                   alt={l.patron_name}
+                                  referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
                                     (e.currentTarget as HTMLElement).style.display = 'none';

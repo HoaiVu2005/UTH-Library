@@ -255,38 +255,38 @@ export const DigitalReadingHistoryPage: React.FC = () => {
         <Card className="shadow-xs border-gray-200/80 rounded-2xl overflow-hidden">
           <Table>
             <TableHeader>
-              <TableRow className="bg-gray-50/80 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                <TableHead className="w-32">Mã phiên</TableHead>
-                <TableHead>Tài liệu số</TableHead>
-                <TableHead className="w-36 text-center">Hoạt động</TableHead>
-                <TableHead className="w-28 text-center">Thời lượng</TableHead>
-                <TableHead className="w-48">Tiến độ đọc</TableHead>
-                <TableHead className="w-32 text-right">Thao tác</TableHead>
+              <TableRow className="bg-gray-50/80 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                <TableHead className="min-w-[190px] w-48 whitespace-nowrap pl-4">Mã phiên</TableHead>
+                <TableHead className="min-w-[280px]">Tài liệu số</TableHead>
+                <TableHead className="w-32 text-center whitespace-nowrap">Hoạt động</TableHead>
+                <TableHead className="w-28 text-center whitespace-nowrap">Thời lượng</TableHead>
+                <TableHead className="w-40 whitespace-nowrap">Tiến độ đọc</TableHead>
+                <TableHead className="w-28 text-right pr-4 whitespace-nowrap">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredSessions.map((s) => (
                 <TableRow key={s.id} className="hover:bg-teal-50/30 transition-colors">
-                  <TableCell>
+                  <TableCell className="pl-4 py-3.5 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleCopyCode(s.session_code)}
-                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-gray-100 hover:bg-teal-100 text-gray-700 hover:text-brand font-mono text-[11px] font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 hover:bg-teal-50 text-gray-700 hover:text-brand font-mono text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap border border-gray-200/60"
                       title="Bấm để sao chép mã phiên"
                     >
-                      <span>{s.session_code}</span>
+                      <span className="whitespace-nowrap tracking-tight">{s.session_code}</span>
                       {copiedCode === s.session_code ? (
-                        <Check className="w-3 h-3 text-emerald-600" />
+                        <Check className="w-3 h-3 text-emerald-600 shrink-0" />
                       ) : (
-                        <Copy className="w-3 h-3 text-gray-400" />
+                        <Copy className="w-3 h-3 text-gray-400 shrink-0" />
                       )}
                     </button>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className="py-3.5">
                     <Link
                       to={`/digital-library/${s.document}`}
-                      className="font-bold text-xs text-gray-800 hover:text-brand transition-colors block line-clamp-1"
+                      className="font-semibold text-xs sm:text-[13px] text-slate-800 hover:text-brand transition-colors block line-clamp-1 leading-snug"
                     >
                       {s.document_title}
                     </Link>
@@ -297,24 +297,24 @@ export const DigitalReadingHistoryPage: React.FC = () => {
                     </div>
                   </TableCell>
 
-                  <TableCell className="text-center text-xs text-gray-600">
+                  <TableCell className="text-center text-xs text-gray-600 whitespace-nowrap">
                     <span className="block font-medium">{formatTimeAgo(s.last_active_at)}</span>
                     <span className="text-[10px] text-gray-400">
                       {new Date(s.last_active_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </TableCell>
 
-                  <TableCell className="text-center text-xs font-semibold text-gray-700 font-mono">
+                  <TableCell className="text-center text-xs font-medium text-gray-700 font-mono whitespace-nowrap">
                     {formatSeconds(s.total_seconds_spent)}
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-gray-700">
+                        <span className="font-medium text-gray-700">
                           Trang {s.current_page}/{s.total_pages}
                         </span>
-                        <span className="font-bold text-brand">{s.progress_percent}%</span>
+                        <span className="font-semibold text-brand">{s.progress_percent}%</span>
                       </div>
                       <div className="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
                         <div
@@ -325,11 +325,11 @@ export const DigitalReadingHistoryPage: React.FC = () => {
                     </div>
                   </TableCell>
 
-                  <TableCell className="text-right">
+                  <TableCell className="text-right pr-4 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => setSelectedDocId(s.document)}
-                      className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold rounded-lg bg-primary hover:bg-primary-hover text-white transition-all shadow-2xs cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-lg bg-primary hover:bg-primary-hover text-white transition-all shadow-2xs cursor-pointer whitespace-nowrap"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>Đọc tiếp</span>

@@ -10,12 +10,16 @@ from .views import (
     ReadingSessionHeartbeatView,
     PatronReadingHistoryView,
     DigitalLibraryStatsView,
+    DigitalDocumentAISummaryView,
+    DigitalDocumentAIQuestionView,
 )
 
 urlpatterns = [
     # Tra cứu & xem chi tiết tài liệu số (Sinh viên & Công chúng)
     path('digital-library/documents', DigitalDocumentListView.as_view(), name='digital-doc-list'),
     path('digital-library/documents/<int:pk>', DigitalDocumentDetailView.as_view(), name='digital-doc-detail'),
+    path('digital-library/documents/<int:pk>/ai-summary', DigitalDocumentAISummaryView.as_view(), name='digital-doc-ai-summary'),
+    path('digital-library/documents/<int:pk>/ask', DigitalDocumentAIQuestionView.as_view(), name='digital-doc-ai-ask'),
 
     # Tiếp nhận & Quản trị tài liệu (Thủ thư & Admin)
     path('digital-library/documents/create', DigitalDocumentCreateView.as_view(), name='digital-doc-create'),

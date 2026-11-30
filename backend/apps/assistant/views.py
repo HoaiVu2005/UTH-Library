@@ -107,11 +107,19 @@ class AIChatView(APIView):
 
         # 2. Tìm sách liên quan trong kho Thư viện UTH
         # Chỉ đề xuất sách khi người dùng thực sự có nhu cầu tra cứu, mượn sách hoặc hỏi tài liệu học tập
+<<<<<<< HEAD
         chat_mode = classify_chat_mode(routed_message, is_admin=is_admin)
         patron_dept = patron_context.get('department', '') if patron_context else ''
         relevant_books = (
             query_relevant_books(message, patron_dept=patron_dept, limit=4, history=history)
             if is_book_query_intent(routed_message, history=history) and not workflow and chat_mode not in ('conversation', 'campus_life')
+=======
+        chat_mode = classify_chat_mode(message, is_admin=is_admin, history=history)
+        patron_dept = patron_context.get('department', '') if patron_context else ''
+        relevant_books = (
+            query_relevant_books(message, patron_dept=patron_dept, limit=4, history=history)
+            if is_book_query_intent(message, history=history) and not workflow and chat_mode != 'campus_life'
+>>>>>>> 505f7fd (feat: cap nhat quy trinh cap the tai quay, tai lieu nghiep vu BA va toi uu hoa toan he thong)
             else []
         )
 
@@ -154,8 +162,11 @@ class AIChatView(APIView):
 
         # Lưu sau khi đã có câu trả lời hoàn chỉnh. Người chưa đăng nhập không
         # được ghi bộ nhớ dài hạn và dữ liệu luôn gắn với tài khoản hiện tại.
-        remember_explicit_user_facts(current_user, message)
-        record_conversation_turn(current_user, session_id, message, reply_text)
+        try:
+            remember_explicit_user_facts(current_user, message)
+            record_conversation_turn(current_user, session_id, message, reply_text)
+        except Exception as e:
+            print(f"[AI Chat Memory Warning]: {e}")
 
         return Response({
             'reply': reply_text,

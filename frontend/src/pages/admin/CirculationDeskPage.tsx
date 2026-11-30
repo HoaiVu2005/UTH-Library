@@ -684,7 +684,7 @@ export const CirculationDeskPage: React.FC = () => {
                     <div className="mt-4 flex items-start gap-4">
                       <div className="flex h-24 w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                         {patron.avatar ? (
-                          <img src={patron.avatar} alt={patron.full_name} className="h-full w-full object-cover" />
+                          <img src={patron.avatar} alt={patron.full_name} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
                         ) : (
                           <User className="h-8 w-8 text-slate-300" />
                         )}
@@ -816,7 +816,7 @@ export const CirculationDeskPage: React.FC = () => {
                     <div className="flex items-start gap-3">
                       <div className="w-14 h-18 rounded-lg border border-teal-200 overflow-hidden shrink-0 shadow-2xs bg-white flex items-center justify-center">
                         {patron.avatar ? (
-                          <img src={patron.avatar} alt={patron.full_name} className="w-full h-full object-cover" />
+                          <img src={patron.avatar} alt={patron.full_name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                         ) : (
                           <User className="w-7 h-7 text-teal-400" />
                         )}
@@ -1047,8 +1047,8 @@ export const CirculationDeskPage: React.FC = () => {
                       ) : (
                         cart.map((item, idx) => (
                           <TableRow key={idx} className="hover:bg-teal-50/15 transition-colors">
-                            <TableCell className="font-mono font-bold text-[#008B8B]">
-                              <span className="bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200/80 text-xs inline-block whitespace-nowrap">
+                            <TableCell className="font-mono font-bold text-[#008B8B] whitespace-nowrap min-w-[170px]">
+                              <span className="bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200/80 text-xs inline-block whitespace-nowrap select-all break-keep">
                                 {item.barcode}
                               </span>
                             </TableCell>
@@ -1070,7 +1070,7 @@ export const CirculationDeskPage: React.FC = () => {
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <h4 className="font-bold text-gray-900 text-xs sm:text-sm leading-snug line-clamp-2" title={item.title}>
+                                  <h4 className="font-semibold text-slate-800 text-xs sm:text-[13px] leading-snug line-clamp-2" title={item.title}>
                                     {item.title}
                                   </h4>
                                   <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-gray-500">

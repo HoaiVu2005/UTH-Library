@@ -1,6 +1,29 @@
 from rest_framework import serializers
 from .models import User, StudentRoster, StudentStatus, PaymentTransaction, PaymentMethod, TransactionStatus, TransactionType
 
+def resolve_user_avatar(instance, raw_avatar):
+    is_valid = False
+    if raw_avatar:
+        v = str(raw_avatar).strip().lower()
+        if v.startswith(('http://', 'https://', '/media/', 'data:image/')) or any(
+            v.endswith(ext) for ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.svg']
+        ):
+            is_valid = True
+
+    if not is_valid:
+        roster = getattr(instance, 'roster_entry', None)
+        if roster and roster.avatar:
+            return roster.avatar
+        from apps.accounts.models import StudentRoster
+        from django.db.models import Q
+        r = StudentRoster.objects.filter(
+            Q(student_code__iexact=instance.card_code) | Q(student_code__iexact=instance.username)
+        ).first()
+        if r and r.avatar:
+            return r.avatar
+    return raw_avatar
+
+
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(required=True, trim_whitespace=True)
     password = serializers.CharField(required=True, write_only=True)
@@ -19,6 +42,11 @@ class UserSummarySerializer(serializers.ModelSerializer):
             'has_active_borrow_override', 'must_change_password',
         ]
         read_only_fields = fields
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        ret['avatar'] = resolve_user_avatar(instance, ret.get('avatar'))
+        return ret
 
 class UserProfileSerializer(serializers.ModelSerializer):
     is_card_valid = serializers.BooleanField(read_only=True)
@@ -41,6 +69,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'borrow_override_until', 'has_active_borrow_override',
             'must_change_password', 'created_at',
         ]
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        ret['avatar'] = resolve_user_avatar(instance, ret.get('avatar'))
+        return ret
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(required=True, write_only=True)
@@ -95,28 +128,7 @@ class UserAdminSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
-        # Đảm bảo avatar luôn đồng bộ với StudentRoster nếu avatar của User bị trống hoặc không hợp lệ
-        raw_avatar = ret.get('avatar')
-        is_valid = False
-        if raw_avatar:
-            v = str(raw_avatar).strip().lower()
-            if v.startswith(('http://', 'https://', '/media/', 'data:image/')) or any(
-                v.endswith(ext) for ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.svg']
-            ):
-                is_valid = True
-
-        if not is_valid:
-            roster = getattr(instance, 'roster_entry', None)
-            if roster and roster.avatar:
-                ret['avatar'] = roster.avatar
-            else:
-                from apps.accounts.models import StudentRoster
-                from django.db.models import Q
-                r = StudentRoster.objects.filter(
-                    Q(student_code__iexact=instance.card_code) | Q(student_code__iexact=instance.username)
-                ).first()
-                if r and r.avatar:
-                    ret['avatar'] = r.avatar
+        ret['avatar'] = resolve_user_avatar(instance, ret.get('avatar'))
         return ret
 
 class UserCreateAdminSerializer(serializers.ModelSerializer):

@@ -23,6 +23,8 @@ class Reservation(BaseModel):
     hold_expires_at = models.DateTimeField(null=True, blank=True)
     queue_position = models.PositiveIntegerField(default=1)
     notified_at = models.DateTimeField(null=True, blank=True)
+    is_placed_at_desk = models.BooleanField(default=False, help_text='Thủ thư đã mang sách ra quầy')
+    desk_placed_at = models.DateTimeField(null=True, blank=True, help_text='Thời điểm thủ thư mang sách ra quầy')
     no_show_counted = models.BooleanField(default=False)
     cancel_reason = models.TextField(blank=True, null=True)
 

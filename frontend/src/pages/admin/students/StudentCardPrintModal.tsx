@@ -142,7 +142,7 @@ export const StudentCardPrintModal: React.FC<StudentCardPrintModalProps> = ({
               {/* Photo 3x4 */}
               <div className="w-16 h-22 rounded-lg bg-gray-100 border border-teal-600/30 overflow-hidden shrink-0 shadow-2xs flex items-center justify-center">
                 {cardData.avatar ? (
-                  <img src={cardData.avatar} alt="Ảnh thẻ" className="w-full h-full object-cover" />
+                  <img src={cardData.avatar} alt="Ảnh thẻ" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 ) : (
                   <div className="text-center p-1 text-gray-400">
                     <span className="text-[9px] font-medium block">ẢNH THẺ</span>

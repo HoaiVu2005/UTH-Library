@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 
 import { toast } from '@/components/ui/Toast';
 
-import { Users, User, Plus, Search, Lock, Unlock, Calendar, Key, Trash2, AlertCircle, CheckCircle2, Camera, Upload, Image as ImageIcon, X, RotateCw, ShieldAlert, GraduationCap, FileSpreadsheet, Pencil } from 'lucide-react';
+import { Users, User, Plus, Search, Lock, Unlock, Calendar, Key, Trash2, AlertCircle, CheckCircle2, Camera, Upload, Image as ImageIcon, X, RotateCw, Shield, ShieldAlert, GraduationCap, FileSpreadsheet, Pencil } from 'lucide-react';
 
 import { IssueStudentCardModal } from './students/IssueStudentCardModal';
 
@@ -113,6 +113,7 @@ export const UsersManagementPage: React.FC = () => {
   const [users, setUsers] = useState<UserItem[]>([]);
 
   const [search, setSearch] = useState<string>('');
+  const [appliedSearch, setAppliedSearch] = useState<string>('');
 
   const [roleFilter, setRoleFilter] = useState<string>('');
 
@@ -125,6 +126,14 @@ export const UsersManagementPage: React.FC = () => {
   const [totalRecords, setTotalRecords] = useState<number>(0);
 
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [counts, setCounts] = useState<{ [key: string]: number }>({
+    all: 0,
+    student: 0,
+    lecturer: 0,
+    locked: 0,
+    librarian: 0,
+    admin: 0,
+  });
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -245,7 +254,7 @@ export const UsersManagementPage: React.FC = () => {
 
       );
 
-      fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
+      fetchUsers(page, appliedSearch, roleFilter, lockedFilter, pageSize);
 
     } catch (err: any) {
 
@@ -262,62 +271,82 @@ export const UsersManagementPage: React.FC = () => {
 
 
   const fetchUsers = async (
-
     targetPage = page,
-
-    targetSearch = search,
-
+    targetSearch = appliedSearch,
     targetRole = roleFilter,
-
     targetLocked = lockedFilter,
-
     targetPageSize = pageSize
-
   ) => {
-
     try {
-
       setIsLoading(true);
-
       let url = `/users?page=${targetPage}&page_size=${targetPageSize}`;
-
       if (targetSearch) url += `&search=${encodeURIComponent(targetSearch)}`;
-
       if (targetRole) url += `&role=${targetRole}`;
-
       if (targetLocked) url += `&is_locked=${targetLocked}`;
 
-
-
       const res = await api.get(url);
-
       setUsers(res.data?.data || []);
-
       setTotalRecords(res.data?.meta?.total || 0);
-
       setTotalPages(res.data?.meta?.total_pages || 1);
-
+      if (res.data?.counts) {
+        setCounts(res.data.counts);
+      }
     } catch (err: any) {
-
       console.error('Failed to fetch users', err);
-
       toast.error(err.response?.data?.detail || 'Không thể tải danh sách bạn đọc.');
-
     } finally {
-
       setIsLoading(false);
-
     }
-
   };
 
-
-
   useEffect(() => {
+    let isCancelled = false;
     if (mainTab === 'users') {
-      fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
+      setIsLoading(true);
+      let url = `/users?page=${page}&page_size=${pageSize}`;
+      if (appliedSearch) url += `&search=${encodeURIComponent(appliedSearch)}`;
+      if (roleFilter) url += `&role=${roleFilter}`;
+      if (lockedFilter) url += `&is_locked=${lockedFilter}`;
+
+      api.get(url)
+        .then((res) => {
+          if (!isCancelled) {
+            setUsers(res.data?.data || []);
+            setTotalRecords(res.data?.meta?.total || 0);
+            setTotalPages(res.data?.meta?.total_pages || 1);
+            if (res.data?.counts) {
+              setCounts(res.data.counts);
+            }
+          }
+        })
+        .catch((err) => {
+          if (!isCancelled) {
+            console.error('Failed to fetch users', err);
+            toast.error(err.response?.data?.detail || 'Không thể tải danh sách bạn đọc.');
+          }
+        })
+        .finally(() => {
+          if (!isCancelled) {
+            setIsLoading(false);
+          }
+        });
     }
-  }, [page, search, roleFilter, lockedFilter, pageSize, mainTab]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [page, appliedSearch, roleFilter, lockedFilter, pageSize, mainTab]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(search.trim());
+    setPage(1);
+  };
+
+  const handleClearSearch = () => {
+    setSearch('');
+    setAppliedSearch('');
+    setPage(1);
+  };
 
 
 
@@ -808,7 +837,7 @@ export const UsersManagementPage: React.FC = () => {
 
       toast.success(`Cập nhật thông tin bạn đọc "${editFullName}" thành công!`);
       setEditingUser(null);
-      fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
+      fetchUsers(page, appliedSearch, roleFilter, lockedFilter, pageSize);
     } catch (err: any) {
       const errRes = err.response?.data;
       let errorMsg = errRes?.detail || 'Không thể cập nhật hồ sơ bạn đọc.';
@@ -998,7 +1027,6 @@ export const UsersManagementPage: React.FC = () => {
           type="button"
           onClick={() => {
             setMainTab('users');
-            fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
           }}
 
           className={cn(
@@ -1085,9 +1113,11 @@ export const UsersManagementPage: React.FC = () => {
           }}
           onViewPatron={(code) => {
             setSearch(code);
+            setAppliedSearch(code);
+            setRoleFilter('');
+            setLockedFilter('');
             setMainTab('users');
             setPage(1);
-            fetchUsers(1, code, '', '', pageSize);
           }}
         />
       ) : mainTab === 'transactions' ? (
@@ -1102,366 +1132,139 @@ export const UsersManagementPage: React.FC = () => {
 
         <CardContent className="p-4 space-y-3">
 
-          {/* Segmented Filter Tabs: Soft Outline Pills */}
-
+          {/* Segmented Filter Tabs: Synchronized Modern Pill Bar */}
           <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
-
-            <button
-
-              onClick={() => {
-
-                setRoleFilter('');
-
-                setPage(1);
-
-              }}
-
-              className={cn(
-
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-
-                roleFilter === ''
-
-                  ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs'
-
-                  : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
-
-              )}
-
-            >
-
-              <span>Tất cả vai trò</span>
-
-            </button>
-
-
-
-            <button
-
-              onClick={() => {
-
-                setRoleFilter('student');
-
-                setPage(1);
-
-              }}
-
-              className={cn(
-
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-
-                roleFilter === 'student'
-
-                  ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs'
-
-                  : 'bg-blue-50/60 text-blue-700 border-blue-200/80 hover:bg-blue-100/70'
-
-              )}
-
-            >
-
-              <span>Sinh viên</span>
-
-            </button>
-
-
-
-            <button
-
-              onClick={() => {
-
-                setRoleFilter('lecturer');
-
-                setPage(1);
-
-              }}
-
-              className={cn(
-
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-
-                roleFilter === 'lecturer'
-
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
-
-                  : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
-
-              )}
-
-            >
-
-              <span>Giảng viên</span>
-
-            </button>
-
-
-
-            {isAdmin && (
-
-              <>
-
-                <button
-
-                  onClick={() => {
-
-                    setRoleFilter('librarian');
-
-                    setPage(1);
-
-                  }}
-
-                  className={cn(
-
-                    'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-
-                    roleFilter === 'librarian'
-
-                      ? 'bg-teal-50 text-teal-800 border-teal-300 shadow-2xs font-bold'
-
-                      : 'bg-teal-50/60 text-teal-700 border-teal-200/80 hover:bg-teal-100/70'
-
-                  )}
-
-                >
-
-                  <span>Thủ thư</span>
-
-                </button>
-
-
-
-                <button
-
-                  onClick={() => {
-
-                    setRoleFilter('admin');
-
-                    setPage(1);
-
-                  }}
-
-                  className={cn(
-
-                    'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-
-                    roleFilter === 'admin'
-
-                      ? 'bg-purple-50 text-purple-800 border-purple-300 shadow-2xs font-bold'
-
-                      : 'bg-purple-50/60 text-purple-700 border-purple-200/80 hover:bg-purple-100/70'
-
-                  )}
-
-                >
-
-                  <span>Quản trị viên</span>
-
-                </button>
-
-              </>
-
-            )}
-
-
-
-            <div className="h-4 w-px bg-gray-200 mx-1 hidden sm:block" />
-
-
-
-            <button
-
-              onClick={() => {
-
-                setLockedFilter(lockedFilter === 'true' ? '' : 'true');
-
-                setPage(1);
-
-              }}
-
-              className={cn(
-
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-
-                lockedFilter === 'true'
-
-                  ? 'bg-red-50 text-red-600 border-red-300 shadow-2xs'
-
-                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-
-              )}
-
-            >
-
-              <Lock className="w-3.5 h-3.5" />
-
-              <span>Đang bị khóa</span>
-
-            </button>
-
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+              {[
+                { key: 'all', label: 'Tất cả bạn đọc', icon: Users },
+                { key: 'student', label: 'Sinh viên', icon: GraduationCap },
+                { key: 'lecturer', label: 'Giảng viên', icon: User },
+                ...(isAdmin ? [
+                  { key: 'librarian', label: 'Thủ thư', icon: Shield },
+                  { key: 'admin', label: 'Quản trị viên', icon: ShieldAlert },
+                ] : []),
+                { key: 'locked', label: 'Đang bị khóa', icon: Lock },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = tab.key === 'locked' ? lockedFilter === 'true' : (lockedFilter !== 'true' && (roleFilter === tab.key || (tab.key === 'all' && roleFilter === '')));
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setPage(1);
+                      if (tab.key === 'all') {
+                        setRoleFilter('');
+                        setLockedFilter('');
+                      } else if (tab.key === 'locked') {
+                        setRoleFilter('');
+                        setLockedFilter('true');
+                      } else {
+                        setRoleFilter(tab.key);
+                        setLockedFilter('');
+                      }
+                    }}
+                    className={cn(
+                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                      isActive
+                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    )}
+                  >
+                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
+                    <span>{tab.label} ({counts[tab.key] ?? 0})</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-
-
           {/* Search Controls & Pagination Limit */}
-
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-
             <form
-
-              onSubmit={(e) => {
-
-                e.preventDefault();
-
-                setPage(1);
-
-                fetchUsers(1, search, roleFilter, lockedFilter, pageSize);
-
-              }}
-
+              onSubmit={handleSearchSubmit}
               className="relative flex-1 max-w-xl flex items-center gap-2"
-
             >
-
               <div className="relative flex-1">
-
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-
                 <Input
-
                   type="text"
-
                   value={search}
-
                   onChange={(e) => setSearch(e.target.value)}
-
                   placeholder="Tìm theo mã thẻ, họ tên, username, khoa..."
-
                   className="pl-9 pr-8 w-full text-xs h-9 rounded-xl border-gray-200 focus:border-brand bg-white"
-
                 />
-
                 {search && (
-
                   <button
-
                     type="button"
-
-                    onClick={() => {
-
-                      setSearch('');
-
-                      setPage(1);
-
-                      fetchUsers(1, '', roleFilter, lockedFilter, pageSize);
-
-                    }}
-
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
-
+                    onClick={handleClearSearch}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 cursor-pointer"
                     title="Xóa tìm kiếm"
-
                   >
-
                     <X className="w-3.5 h-3.5" />
-
                   </button>
-
                 )}
-
               </div>
 
               <button
-
                 type="submit"
-
-                className="h-9 px-3.5 rounded-xl text-xs font-semibold shrink-0 border border-brand text-brand hover:bg-teal-50 bg-white transition-colors flex items-center gap-1.5 shadow-2xs"
-
+                className="h-9 px-3.5 rounded-xl text-xs font-semibold shrink-0 border border-brand text-brand hover:bg-teal-50 bg-white transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
               >
-
                 <Search className="w-3.5 h-3.5 text-brand" />
-
                 <span>Tìm kiếm</span>
-
               </button>
-
             </form>
 
-
-
             <div className="flex items-center gap-2.5 shrink-0 text-xs text-gray-500">
-
               <span className="text-[11px] text-gray-500">Hiển thị:</span>
-
               <div className="inline-flex rounded-lg border border-gray-200 p-0.5 bg-gray-50/60">
-
                 {[5, 10, 20].map((size) => (
-
                   <button
-
                     key={size}
-
                     type="button"
-
                     onClick={() => {
-
                       setPageSize(size);
-
                       setPage(1);
-
                     }}
-
                     className={cn(
-
-                      'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all',
-
+                      'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer',
                       pageSize === size
-
                         ? 'bg-white text-brand shadow-2xs border border-gray-200'
-
                         : 'text-gray-500 hover:text-gray-800'
-
                     )}
-
                   >
-
                     {size}
-
                   </button>
-
                 ))}
-
               </div>
 
+              {appliedSearch && (
+                <div className="flex items-center gap-1.5 text-xs text-gray-600 bg-gray-100 px-2.5 py-1 rounded-lg">
+                  <span>"{appliedSearch}"</span>
+                  <button
+                    onClick={handleClearSearch}
+                    className="text-gray-400 hover:text-gray-700 font-bold ml-1 cursor-pointer"
+                    title="Bỏ lọc tìm kiếm"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
-
           </div>
-
         </CardContent>
-
       </Card>
 
-
-
       {/* Users Table */}
-
       {isLoading ? (
-
         <div className="p-16 text-center text-xs text-gray-500 bg-white border border-gray-200/80 rounded-2xl shadow-xs space-y-2">
-
           <RotateCw className="w-6 h-6 animate-spin text-brand mx-auto mb-2" />
-
           <p className="font-semibold text-gray-700">Đang tải danh sách bạn đọc...</p>
-
         </div>
-
       ) : users.length === 0 ? (
-
         <EmptyState
-
           title="Không tìm thấy bạn đọc nào"
-
-          description={search ? `Không có bạn đọc nào khớp với từ khóa "${search}".` : 'Không có bạn đọc nào phù hợp với bộ lọc.'}
-
+          description={appliedSearch ? `Không có bạn đọc nào khớp với từ khóa "${appliedSearch}".` : 'Không có bạn đọc nào phù hợp với bộ lọc.'}
         />
 
       ) : (
@@ -2816,23 +2619,20 @@ export const UsersManagementPage: React.FC = () => {
           setIsIssueCardModalOpen(false);
           setInitialIssueMssv('');
           setRosterRefreshKey((k) => k + 1);
-          fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
+          fetchUsers(page, appliedSearch, roleFilter, lockedFilter, pageSize);
         }}
         onSuccess={() => {
           setRosterRefreshKey((k) => k + 1);
-          fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
+          fetchUsers(page, appliedSearch, roleFilter, lockedFilter, pageSize);
         }}
 
         onViewPatron={(code) => {
-
           setSearch(code);
-
+          setAppliedSearch(code);
+          setRoleFilter('');
+          setLockedFilter('');
           setMainTab('users');
-
           setPage(1);
-
-          fetchUsers(1, code, '', '', pageSize);
-
         }}
 
       />
@@ -2845,7 +2645,7 @@ export const UsersManagementPage: React.FC = () => {
         onClose={() => setIsImportRosterModalOpen(false)}
         onSuccess={() => {
           setRosterRefreshKey((k) => k + 1);
-          fetchUsers(page, search, roleFilter, lockedFilter, pageSize);
+          fetchUsers(page, appliedSearch, roleFilter, lockedFilter, pageSize);
         }}
       />
 

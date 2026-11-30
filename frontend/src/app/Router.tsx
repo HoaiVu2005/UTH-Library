@@ -175,6 +175,8 @@ export const router = createBrowserRouter([
       { path: 'books/:id', element: <BookDetailPage /> },
       { path: 'digital-library', element: <DigitalLibraryPage /> },
       { path: 'digital-library/:id', element: <DigitalDocumentDetailPage /> },
+      { path: 'digital', element: <Navigate to="/digital-library" replace /> },
+      { path: 'digital/:id', element: <DigitalDocumentDetailPage /> },
       { path: 'circulation', element: <Navigate to="/admin/circulation" replace /> },
 
       // Patron Protected Routes (Giao 4)

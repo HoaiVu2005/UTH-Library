@@ -159,72 +159,77 @@ export const DeaccessionTab: React.FC = () => {
       {/* Filter and Search Bar */}
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
-          {/* Segmented Status Filter Tabs: Soft Colored Pills */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === ''
-                  ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs'
-                  : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
-              )}
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-500" />
-              <span>Tất cả trạng thái</span>
-            </button>
+          {/* Segmented Status Filter Tabs: Synchronized Segmented Pill Bar */}
+          <div className="border-b border-gray-100 pb-3">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('');
+                  setPage(1);
+                }}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  statusFilter === ''
+                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                )}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Tất cả</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('draft');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'draft'
-                  ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs'
-                  : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
-              )}
-            >
-              <span>Dự thảo</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('draft');
+                  setPage(1);
+                }}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  statusFilter === 'draft'
+                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
+                    : 'text-amber-700 hover:text-amber-800 hover:bg-amber-50/80'
+                )}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Dự thảo</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('approved');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'approved'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
-                  : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
-              )}
-            >
-              <span>Đã phê duyệt</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('approved');
+                  setPage(1);
+                }}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  statusFilter === 'approved'
+                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
+                    : 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80'
+                )}
+              >
+                <CheckCircle className="w-3.5 h-3.5" />
+                <span>Đã phê duyệt</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('cancelled');
-                setPage(1);
-              }}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full border transition-all duration-150 flex items-center gap-1.5',
-                statusFilter === 'cancelled'
-                  ? 'bg-gray-100 text-gray-800 border-gray-300 shadow-2xs'
-                  : 'bg-gray-50 text-gray-600 border-gray-200/80 hover:bg-gray-100'
-              )}
-            >
-              <span>Đã hủy</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('cancelled');
+                  setPage(1);
+                }}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  statusFilter === 'cancelled'
+                    ? 'bg-slate-700 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-800 hover:bg-slate-200/60'
+                )}
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                <span>Đã hủy</span>
+              </button>
+            </div>
           </div>
 
           {/* Search Controls & Action Buttons */}
@@ -308,53 +313,53 @@ export const DeaccessionTab: React.FC = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-32">Mã biên bản</TableHead>
-                  <TableHead>Quyết định & Hội đồng</TableHead>
-                  <TableHead>Lý do thanh lý</TableHead>
-                  <TableHead className="text-center w-24">Số lượng</TableHead>
-                  <TableHead className="text-right w-28">Tổng giá trị</TableHead>
-                  <TableHead className="w-28 text-center">Trạng thái</TableHead>
-                  <TableHead className="w-36">Người lập / Ngày lập</TableHead>
-                  <TableHead className="w-40 text-right">Thao tác</TableHead>
+                  <TableHead className="w-32 whitespace-nowrap">Mã biên bản</TableHead>
+                  <TableHead className="whitespace-nowrap min-w-[180px]">Quyết định & Hội đồng</TableHead>
+                  <TableHead className="whitespace-nowrap min-w-[160px]">Lý do thanh lý</TableHead>
+                  <TableHead className="text-center w-24 whitespace-nowrap">Số lượng</TableHead>
+                  <TableHead className="text-right w-28 whitespace-nowrap">Tổng giá trị</TableHead>
+                  <TableHead className="w-28 text-center whitespace-nowrap">Trạng thái</TableHead>
+                  <TableHead className="w-36 whitespace-nowrap">Người lập / Ngày lập</TableHead>
+                  <TableHead className="w-40 text-right whitespace-nowrap">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {batches.map((batch) => (
                   <TableRow key={batch.id} className="hover:bg-gray-50/70">
-                    <TableCell className="font-mono font-semibold text-teal-900 text-xs">
+                    <TableCell className="font-mono font-semibold text-teal-900 text-xs whitespace-nowrap pl-4">
                       {batch.code}
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="min-w-[180px]">
                       <div className="text-xs font-medium text-gray-900">{batch.decision_number}</div>
-                      <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                        <Calendar className="h-3 w-3" /> Ngày QĐ: {formatDateVN(batch.decision_date)}
+                      <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5 whitespace-nowrap">
+                        <Calendar className="h-3 w-3 shrink-0" /> Ngày QĐ: {formatDateVN(batch.decision_date)}
                       </div>
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="min-w-[160px]">
                       <span className="text-xs text-gray-800">{batch.reason_display}</span>
                       {batch.note && (
                         <div className="text-[11px] text-gray-500 line-clamp-1">{batch.note}</div>
                       )}
                     </TableCell>
 
-                    <TableCell className="text-center font-semibold text-gray-900 text-xs">
+                    <TableCell className="text-center font-semibold text-gray-900 text-xs whitespace-nowrap">
                       {batch.total_copies} cuốn
                     </TableCell>
 
-                    <TableCell className="text-right font-medium text-xs text-teal-800">
+                    <TableCell className="text-right font-medium text-xs text-teal-800 whitespace-nowrap">
                       {formatCurrencyVND(batch.total_value)}
                     </TableCell>
 
-                    <TableCell className="text-center">{renderStatusBadge(batch)}</TableCell>
+                    <TableCell className="text-center whitespace-nowrap">{renderStatusBadge(batch)}</TableCell>
 
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <div className="text-xs font-medium text-gray-900">{batch.created_by_name}</div>
                       <div className="text-[11px] text-gray-500">{formatDateVN(batch.created_at)}</div>
                     </TableCell>
 
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"

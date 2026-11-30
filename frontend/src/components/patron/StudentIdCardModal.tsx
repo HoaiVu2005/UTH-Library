@@ -64,6 +64,7 @@ export const StudentIdCardModal: React.FC<StudentIdCardModalProps> = ({
                 <img
                   src={user.avatar || '/student-avatar.png'}
                   alt={fullName}
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = '/student-avatar.png';

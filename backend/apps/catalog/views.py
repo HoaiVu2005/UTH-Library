@@ -310,7 +310,18 @@ class CopyAdminListView(APIView):
             paginator = StandardPagination()
             page_records = paginator.paginate_queryset(queryset, request)
             serializer = CopySerializer(page_records, many=True)
-            return paginator.get_paginated_response(serializer.data)
+            resp = paginator.get_paginated_response(serializer.data)
+            base_copies = Copy.objects.filter(deleted_at__isnull=True)
+            resp.data['counts'] = {
+                'all': base_copies.exclude(status='withdrawn').count(),
+                'available': base_copies.filter(status='available').count(),
+                'borrowed': base_copies.filter(status='borrowed').count(),
+                'reserved': base_copies.filter(status__in=['reserved', 'reserved_hold']).count(),
+                'damaged': base_copies.filter(status='damaged').count(),
+                'lost': base_copies.filter(status='lost').count(),
+                'withdrawn': base_copies.filter(status='withdrawn').count(),
+            }
+            return resp
 
         # Default: group_by == 'book'
         # Bắt buộc lọc deleted_at__isnull=True trên Book để Bản sao LUÔN MATCH 100% với Đầu sách
@@ -401,7 +412,18 @@ class CopyAdminListView(APIView):
                 'copies': CopySerializer(copies, many=True).data,
             })
 
-        return paginator.get_paginated_response(results)
+        resp = paginator.get_paginated_response(results)
+        base_copies = Copy.objects.filter(deleted_at__isnull=True)
+        resp.data['counts'] = {
+            'all': base_copies.exclude(status='withdrawn').count(),
+            'available': base_copies.filter(status='available').count(),
+            'borrowed': base_copies.filter(status='borrowed').count(),
+            'reserved': base_copies.filter(status__in=['reserved', 'reserved_hold']).count(),
+            'damaged': base_copies.filter(status='damaged').count(),
+            'lost': base_copies.filter(status='lost').count(),
+            'withdrawn': base_copies.filter(status='withdrawn').count(),
+        }
+        return resp
 
 class CopyLookupView(APIView):
     permission_classes = [IsAdminUserRole]

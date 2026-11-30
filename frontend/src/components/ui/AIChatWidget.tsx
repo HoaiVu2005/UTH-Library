@@ -223,6 +223,32 @@ function cleanAndFormatMarkdown(text: string, hasOverdueCards: boolean = false):
     .replace(/\[\s*Gửi thông báo[^\]]*\]/gi, '')
     .trim();
 
+  // 1. Chuyển đổi công thức LaTeX math thô ($$...$$ hoặc $...$ hoặc \(...\)) thành văn bản tự nhiên dễ đọc
+  cleaned = cleaned.replace(/\$\$([\s\S]+?)\$\$/g, '$1');
+  cleaned = cleaned.replace(/\\\[([\s\S]+?)\\\]/g, '$1');
+  cleaned = cleaned.replace(/\\\(([\s\S]+?)\\\)/g, '$1');
+  cleaned = cleaned.replace(/\$([^\$]+)\$/g, '$1');
+
+  // Xóa và chuyển đổi các lệnh LaTeX đặc thù như \text{...}, \times, \cdot, \pm, \frac{...}{...}
+  cleaned = cleaned
+    .replace(/\\text\{([^}]+)\}/g, '$1')
+    .replace(/\\times/g, '×')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\pm/g, '±')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 / $2')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\([a-zA-Z]+)/g, '$1');
+
+  // 2. Tách các bullet '•', '▪', hoặc '·' bị dính trên cùng một dòng thành các dòng gạch đầu dòng riêng biệt
+  cleaned = cleaned.replace(/([^\n])\s*[•▪·]\s+/g, '$1\n\n- ');
+  cleaned = cleaned.replace(/^[•▪·]\s+/gm, '- ');
+
+  // 3. Đảm bảo trước các danh sách có một dòng trắng để ReactMarkdown nhận diện block list
+  cleaned = cleaned.replace(/([^\n])\n(- |\d+\. )/g, '$1\n\n$2');
+
+  // 4. Chuẩn hóa đường dẫn web dạng ( /fines ) hoặc ( /loans ) thành inline code (`/fines`)
+  cleaned = cleaned.replace(/\(\s*\/([a-zA-Z0-9_\-]+)\s*\)/g, '(`/$1`)');
+
   if (hasOverdueCards && (cleaned.includes('| STT') || cleaned.includes('|:---') || cleaned.includes('|---'))) {
     cleaned = cleaned.replace(/\|\s*STT\s*\|[\s\S]*?(?=\n\s*\n|\n\s*[A-ZÀ-Ỹ]|\s*$)/gi, '');
   } else if (cleaned.includes('|:---') || cleaned.includes('|---')) {
@@ -320,6 +346,22 @@ const markdownComponents: React.ComponentProps<typeof ReactMarkdown>['components
   ),
 };
 
+const extractFollowUpSuggestions = (text: string) => {
+  if (!text) return { cleanText: text, suggestions: [] as string[] };
+  const parts = text.split(/(?:---\s*)?(?:💡\s*)?\*\*Gợi ý câu hỏi tiếp theo:\*\*/i);
+  if (parts.length < 2) return { cleanText: text, suggestions: [] as string[] };
+  const cleanText = parts[0].trim();
+  const lines = parts[1].trim().split('\n');
+  const suggestions: string[] = [];
+  for (const line of lines) {
+    const cleaned = line.replace(/^[•\-\*\d\.\s\[\]]+/, '').replace(/[\[\]]/g, '').trim();
+    if (cleaned && cleaned.length > 5) {
+      suggestions.push(cleaned);
+    }
+  }
+  return { cleanText, suggestions: suggestions.slice(0, 3) };
+};
+
 // ─── Component Chính ───────────────────────────────────────────────────────────
 export const AIChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -413,15 +455,15 @@ export const AIChatWidget: React.FC = () => {
       const resId = res.data?.id;
 
       const confirmText = isReadyResult
-        ? `🎉 **Mượn sách thành công!**\n\nCuốn **${bookTitle || 'sách'}** đã được giữ riêng cho bạn tại Quầy lưu thông trong **3 ngày**${resId ? ` (Mã yêu cầu: #${resId})` : ''}. Bạn có thể ghé thư viện nhận sách nhé!`
-        : `🎉 **Mượn sách vào hàng chờ thành công!**\n\nBạn đang ở vị trí **#${queuePos || 1}** trong hàng chờ cuốn **${bookTitle || 'sách'}**${resId ? ` (Mã yêu cầu: #${resId})` : ''}. Thư viện sẽ gửi thông báo ngay khi có sách hoàn trả!`;
+        ? `🎉 **Đặt trước sách thành công!**\n\nCuốn **${bookTitle || 'sách'}** đang được thủ thư chuẩn bị và chuyển ra Quầy lưu thông. Khi sách sẵn sàng tại quầy, bạn sẽ nhận được thông báo và có **3 ngày** để đến nhận${resId ? ` (Mã yêu cầu: #${resId})` : ''}.`
+        : `🎉 **Đặt trước vào hàng chờ thành công!**\n\nBạn đang ở vị trí **#${queuePos || 1}** trong hàng chờ cuốn **${bookTitle || 'sách'}**${resId ? ` (Mã yêu cầu: #${resId})` : ''}. Thư viện sẽ gửi thông báo ngay khi có sách hoàn trả!`;
 
       const confirmMsg: Message = {
         id: `res-confirm-${Date.now()}`,
         sender: 'ai',
         text: confirmText,
         action: {
-          label: 'Xem danh sách mượn / mượn sách',
+          label: 'Xem danh sách đặt trước',
           path: '/reservations',
         },
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -786,9 +828,11 @@ export const AIChatWidget: React.FC = () => {
   }, []);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+    isUserScrolledUpRef.current = false;
+    setShowScrollBottomBtn(false);
     const el = chatScrollRef.current;
     if (!el) {
-      messagesEndRef.current?.scrollIntoView({ behavior });
+      messagesEndRef.current?.scrollIntoView({ behavior, block: 'end' });
       return;
     }
     if (behavior === 'auto') {
@@ -799,9 +843,60 @@ export const AIChatWidget: React.FC = () => {
         behavior: 'smooth',
       });
     }
-    isUserScrolledUpRef.current = false;
-    setShowScrollBottomBtn(false);
   }, []);
+
+  const prevIsOpenRef = useRef(isOpen);
+  const prevIsMinimizedRef = useRef(isMinimized);
+
+  // Cuộn ngay xuống tin nhắn mới nhất khi mở widget chat lên hoặc khôi phục thu nhỏ
+  useEffect(() => {
+    if (isOpen && !isMinimized && (!prevIsOpenRef.current || prevIsMinimizedRef.current)) {
+      isUserScrolledUpRef.current = false;
+      setShowScrollBottomBtn(false);
+      const scroll = () => {
+        const el = chatScrollRef.current;
+        if (el) {
+          el.scrollTop = el.scrollHeight;
+        }
+      };
+      scroll();
+      const t1 = setTimeout(scroll, 50);
+      const t2 = setTimeout(scroll, 150);
+      const t3 = setTimeout(scroll, 300);
+      const t4 = setTimeout(scroll, 500);
+      setTimeout(() => inputRef.current?.focus(), 150);
+      prevIsOpenRef.current = isOpen;
+      prevIsMinimizedRef.current = isMinimized;
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+        clearTimeout(t4);
+      };
+    }
+    prevIsOpenRef.current = isOpen;
+    prevIsMinimizedRef.current = isMinimized;
+  }, [isOpen, isMinimized]);
+
+  // ResizeObserver tự động bám đáy khi nội dung tin nhắn phình to (Markdown, ảnh, Math, reflow)
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el || !isOpen || isMinimized) return;
+
+    const observer = new ResizeObserver(() => {
+      const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      if (distanceToBottom < 200 || !isUserScrolledUpRef.current) {
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+
+    const contentEl = el.firstElementChild;
+    if (contentEl) {
+      observer.observe(contentEl);
+    }
+
+    return () => observer.disconnect();
+  }, [isOpen, isMinimized]);
 
   useEffect(() => {
     if (!isOpen || isMinimized) return;
@@ -823,6 +918,12 @@ export const AIChatWidget: React.FC = () => {
       prevMessagesLengthRef.current = messages.length;
       if (isSentByUser || !isUserScrolledUpRef.current) {
         scrollToBottom('smooth');
+        const t1 = setTimeout(() => scrollToBottom('auto'), 150);
+        const t2 = setTimeout(() => scrollToBottom('auto'), 350);
+        return () => {
+          clearTimeout(t1);
+          clearTimeout(t2);
+        };
       }
     }
   }, [isOpen, isMinimized, messages, currentSessionId, scrollToBottom]);
@@ -830,6 +931,8 @@ export const AIChatWidget: React.FC = () => {
   useEffect(() => {
     if (loading && !isUserScrolledUpRef.current) {
       scrollToBottom('smooth');
+      const t = setTimeout(() => scrollToBottom('auto'), 100);
+      return () => clearTimeout(t);
     }
   }, [loading, scrollToBottom]);
 
@@ -945,11 +1048,16 @@ export const AIChatWidget: React.FC = () => {
           return s;
         })
       );
-    } catch {
+    } catch (err: any) {
+      console.error('[AIChat Error]:', err);
+      const isTimeout = err?.code === 'ECONNABORTED' || err?.message?.includes('timeout');
+      const fallbackText = isTimeout
+        ? 'Phản hồi từ máy chủ mất nhiều thời gian hơn dự kiến. Bạn vui lòng thử lại nhé!'
+        : (err?.response?.data?.detail || err?.response?.data?.error || 'Xin lỗi bạn, kết nối tới máy chủ tạm thời gián đoạn. Bạn thử lại sau ít giây nha!');
       const errorMsg: Message = {
         id: `ai-err-${Date.now()}`,
         sender: 'ai',
-        text: 'Xin lỗi bạn, kết nối tới máy chủ tạm thời gián đoạn. Bạn thử lại sau ít giây nha!',
+        text: fallbackText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setSessions((prev) =>
@@ -2178,6 +2286,45 @@ export const AIChatWidget: React.FC = () => {
                                   ? 'UTHie hỗ trợ tra cứu tài liệu nghiên cứu, sách đang mượn và chính sách dành cho giảng viên.'
                                   : 'UTHie hỗ trợ tìm giáo trình, tra cứu tài liệu và kiểm tra tình trạng mượn trả.'}
                             </p>
+
+                            {/* Cụm câu hỏi nhanh gợi ý ban đầu (1-click) */}
+                            <div className="pt-4 mt-4 border-t border-teal-200/60 text-left">
+                              <p className="text-[11px] sm:text-xs font-semibold text-[#14383D] mb-2 flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                <span>Gợi ý câu hỏi phổ biến (Bấm để hỏi ngay):</span>
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {(isAdmin
+                                  ? [
+                                      'Danh sách sinh viên đang quá hạn và nợ phạt',
+                                      'Thống kê số lượng sách đang mượn toàn trường',
+                                      'Quy trình mở khóa thẻ cho sinh viên',
+                                    ]
+                                  : isLecturer
+                                    ? [
+                                        'Hạn mức mượn sách của giảng viên',
+                                        'Tìm tài liệu nghiên cứu chuyên ngành',
+                                        'Hướng dẫn đề xuất bổ sung giáo trình mới',
+                                      ]
+                                    : [
+                                        'Mượn sách tối đa bao nhiêu ngày?',
+                                        'Lệ phí cấp thẻ thư viện là bao nhiêu?',
+                                        'Quy định phí phạt trễ hạn như thế nào?',
+                                        'Khi nào thì tài khoản thư viện bị khóa?',
+                                      ]
+                                ).map((q, idx) => (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={() => handleSendMessage(q)}
+                                    className="text-xs bg-white hover:bg-teal-50 text-teal-950 border border-teal-200/90 hover:border-teal-500 px-3 py-1.5 rounded-xl transition-all shadow-2xs hover:shadow-xs active:scale-95 text-left font-medium cursor-pointer flex items-center gap-1.5 group"
+                                  >
+                                    <span className="text-teal-600 font-bold group-hover:translate-x-0.5 transition-transform">👉</span>
+                                    <span>{q}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
                           </div>
                           <div
                             className="mt-4 flex max-w-2xl flex-wrap justify-center gap-2"
@@ -2234,9 +2381,36 @@ export const AIChatWidget: React.FC = () => {
                             >
                               {msg.sender === 'ai' ? (
                                 <div className="leading-relaxed">
-                                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                                    {cleanAndFormatMarkdown(msg.text)}
-                                  </ReactMarkdown>
+                                  {(() => {
+                                    const { cleanText, suggestions } = extractFollowUpSuggestions(msg.text || '');
+                                    return (
+                                      <>
+                                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                                          {cleanAndFormatMarkdown(cleanText)}
+                                        </ReactMarkdown>
+
+                                        {suggestions.length > 0 && (
+                                          <div className="mt-3.5 pt-3 border-t border-teal-100/90 flex flex-wrap gap-2 select-none">
+                                            <span className="text-[11.5px] font-semibold text-teal-800 flex items-center gap-1.5 w-full">
+                                              <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                              <span>Gợi ý câu hỏi tiếp theo (Bấm để hỏi ngay):</span>
+                                            </span>
+                                            {suggestions.map((q, idx) => (
+                                              <button
+                                                key={idx}
+                                                type="button"
+                                                onClick={() => handleSendMessage(q)}
+                                                className="text-left text-xs bg-teal-50/90 hover:bg-teal-100 text-teal-900 border border-teal-200/90 rounded-xl px-3 py-1.5 transition-all shadow-2xs hover:shadow-xs hover:border-teal-400 cursor-pointer flex items-center gap-1.5 font-medium active:scale-98"
+                                              >
+                                                <span className="text-teal-600 font-bold">›</span>
+                                                <span>{q}</span>
+                                              </button>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </>
+                                    );
+                                  })()}
                                 </div>
                               ) : (
                                 <div className="whitespace-pre-wrap leading-relaxed font-normal text-[13.5px] sm:text-[14.5px]">
@@ -2411,7 +2585,7 @@ export const AIChatWidget: React.FC = () => {
                                                   ? 'bg-[#008B8B] hover:bg-[#006F70] text-white hover:shadow-sm'
                                                   : 'bg-amber-600 hover:bg-amber-700 text-white hover:shadow-sm'
                                               }`}
-                                              title={b.available_copies > 0 ? 'Mượn sách tại quầy (giữ 3 ngày)' : 'Mượn sách vào hàng chờ'}
+                                              title={b.available_copies > 0 ? 'Đặt trước tại quầy (giữ 3 ngày)' : 'Đặt trước vào hàng chờ'}
                                             >
                                               {reservedBookIds.has(b.id) ? (
                                                 <>
@@ -2426,12 +2600,12 @@ export const AIChatWidget: React.FC = () => {
                                               ) : b.available_copies > 0 ? (
                                                 <>
                                                   <Sparkles className="w-3.5 h-3.5" />
-                                                  <span>Mượn sách</span>
+                                                  <span>Đặt trước</span>
                                                 </>
                                               ) : (
                                                 <>
                                                   <RotateCcw className="w-3.5 h-3.5" />
-                                                  <span>Mượn sách</span>
+                                                  <span>Đặt trước</span>
                                                 </>
                                               )}
                                             </button>

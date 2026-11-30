@@ -570,7 +570,7 @@ export const BooksManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 cursor-pointer"
                   title="Xóa tìm kiếm"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -581,7 +581,7 @@ export const BooksManagementPage: React.FC = () => {
             {/* Outline style Search Button */}
             <button
               type="submit"
-              className="h-9 px-3.5 rounded-xl text-xs font-semibold shrink-0 border border-brand text-brand hover:bg-teal-50 bg-white transition-colors flex items-center gap-1.5 shadow-2xs"
+              className="h-9 px-3.5 rounded-xl text-xs font-semibold shrink-0 border border-brand text-brand hover:bg-teal-50 bg-white transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
             >
               <Search className="w-3.5 h-3.5 text-brand" />
               <span>Tìm kiếm</span>
@@ -618,7 +618,7 @@ export const BooksManagementPage: React.FC = () => {
                     setPage(1);
                   }}
                   className={cn(
-                    'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all',
+                    'px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer',
                     pageSize === size
                       ? 'bg-white text-brand shadow-2xs border border-gray-200'
                       : 'text-gray-500 hover:text-gray-800'
@@ -634,7 +634,7 @@ export const BooksManagementPage: React.FC = () => {
                 <span>"{appliedSearch}"</span>
                 <button
                   onClick={handleClearSearch}
-                  className="text-gray-400 hover:text-gray-700 font-bold ml-1"
+                  className="text-gray-400 hover:text-gray-700 font-bold ml-1 cursor-pointer"
                   title="Bỏ lọc tìm kiếm"
                 >
                   ✕
@@ -668,13 +668,13 @@ export const BooksManagementPage: React.FC = () => {
             <Table containerClassName="border-0 shadow-none rounded-none">
               <TableHeader>
                 <TableRow className="bg-gray-50/90 text-gray-500 text-[11px] font-semibold uppercase tracking-wider">
-                  <TableHead className="w-16">Mã</TableHead>
-                  <TableHead>Tài liệu & Tác giả</TableHead>
-                  <TableHead className="w-44">Chuyên ngành</TableHead>
-                  <TableHead className="w-36">ISBN</TableHead>
-                  <TableHead className="w-28 text-right">Giá bìa</TableHead>
-                  <TableHead className="w-40 text-center">Bản sao (Sẵn sàng / Tổng)</TableHead>
-                  <TableHead className="w-20 text-center">Thao tác</TableHead>
+                  <TableHead className="w-20 pl-4 whitespace-nowrap">Mã</TableHead>
+                  <TableHead className="min-w-[220px]">Tài liệu &amp; Tác giả</TableHead>
+                  <TableHead className="w-48 whitespace-nowrap">Chuyên ngành</TableHead>
+                  <TableHead className="min-w-[160px] whitespace-nowrap">Mã ISBN</TableHead>
+                  <TableHead className="w-28 text-right whitespace-nowrap">Giá bìa</TableHead>
+                  <TableHead className="w-48 text-center whitespace-nowrap">Bản sao (Sẵn sàng / Tổng)</TableHead>
+                  <TableHead className="w-20 text-center pr-4 whitespace-nowrap">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -688,7 +688,7 @@ export const BooksManagementPage: React.FC = () => {
                   return (
                     <TableRow key={book.id} className="hover:bg-teal-50/15 transition-colors">
                       {/* ID */}
-                      <TableCell className="font-mono text-gray-400 text-xs">
+                      <TableCell className="font-mono text-gray-400 text-xs pl-4 whitespace-nowrap">
                         #{book.id}
                       </TableCell>
 
@@ -736,40 +736,40 @@ export const BooksManagementPage: React.FC = () => {
                       </TableCell>
 
                       {/* Category */}
-                      <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <span className="bg-teal-50 text-brand px-1.5 py-0.2 rounded font-semibold font-mono text-[10px] border border-teal-200">
+                      <TableCell className="whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
+                          <span className="bg-teal-50 text-brand px-1.5 py-0.2 rounded font-semibold font-mono text-[10px] border border-teal-200 whitespace-nowrap shrink-0">
                             {catCode}
                           </span>
-                          <span className="text-xs text-gray-600 truncate max-w-[120px]" title={catName}>
+                          <span className="text-xs text-gray-600 truncate max-w-[130px] whitespace-nowrap" title={catName}>
                             {catName}
                           </span>
                         </div>
                       </TableCell>
 
-                      {/* ISBN */}
-                      <TableCell>
-                        <span className="font-mono text-xs text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-200 inline-block">
+                      {/* ISBN - Guaranteed 1 single line */}
+                      <TableCell className="whitespace-nowrap min-w-[160px]">
+                        <span className="font-mono text-xs text-gray-600 bg-gray-50 px-2 py-0.5 rounded border border-gray-200 inline-block whitespace-nowrap select-all break-keep">
                           {book.isbn || '—'}
                         </span>
                       </TableCell>
 
                       {/* Price */}
-                      <TableCell className="text-right font-medium text-gray-800 font-mono text-xs">
+                      <TableCell className="text-right font-medium text-gray-800 font-mono text-xs whitespace-nowrap">
                         {formatCurrencyVND(book.price || 0)}
                       </TableCell>
 
                       {/* Copies Count */}
-                      <TableCell className="text-center">
+                      <TableCell className="text-center whitespace-nowrap">
                         <Link
                           to={`/admin/copies?book_id=${book.id}`}
                           className={cn(
-                            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all shadow-2xs',
+                            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all shadow-2xs whitespace-nowrap',
                             total === 0
                               ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
                               : avail > 0
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                              : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
                           )}
                           title="Bấm để xem và quản lý danh sách bản sao"
                         >
@@ -781,7 +781,7 @@ export const BooksManagementPage: React.FC = () => {
                       </TableCell>
 
                       {/* Actions: ActionMenu */}
-                      <TableCell className="text-center relative">
+                      <TableCell className="text-center relative pr-4 whitespace-nowrap">
                         <ActionMenu
                           title={`Đầu sách #${book.id}`}
                           statusDot={avail > 0 ? 'success' : 'warning'}
@@ -789,13 +789,13 @@ export const BooksManagementPage: React.FC = () => {
                           items={[
                             ...(isStaff
                               ? [
-                                  {
-                                    label: 'Chỉnh sửa thông tin',
-                                    icon: <Edit2 className="w-3.5 h-3.5" />,
-                                    variant: 'primary' as const,
-                                    onClick: () => handleOpenEditModal(book),
-                                  },
-                                ]
+                                {
+                                  label: 'Chỉnh sửa thông tin',
+                                  icon: <Edit2 className="w-3.5 h-3.5" />,
+                                  variant: 'primary' as const,
+                                  onClick: () => handleOpenEditModal(book),
+                                },
+                              ]
                               : []),
                             {
                               label: `Quản lý bản sao (${avail}/${total})`,
@@ -817,14 +817,14 @@ export const BooksManagementPage: React.FC = () => {
                             },
                             ...(isAdmin
                               ? [
-                                  {
-                                    label: 'Xóa đầu sách',
-                                    icon: <Trash2 className="w-3.5 h-3.5" />,
-                                    variant: 'danger' as const,
-                                    isDividerBefore: true,
-                                    onClick: () => setDeletingBook(book),
-                                  },
-                                ]
+                                {
+                                  label: 'Xóa đầu sách',
+                                  icon: <Trash2 className="w-3.5 h-3.5" />,
+                                  variant: 'danger' as const,
+                                  isDividerBefore: true,
+                                  onClick: () => setDeletingBook(book),
+                                },
+                              ]
                               : []),
                           ]}
                         />
