@@ -170,7 +170,6 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.SUCCESS('✓ Đã đặt mật khẩu thuthu: Password123'))
 
             # Đồng bộ BarcodeSequence cho toàn bộ Category dựa trên max barcode của Copy
-            from apps.catalog.models import BarcodeSequence, Category
             for cat in Category.objects.all():
                 prefix = f"UTH-{cat.code}-"
                 max_num = 0
