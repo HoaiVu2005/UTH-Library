@@ -77,6 +77,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database configuration from DATABASE_URL
 DATABASE_URL = os.getenv('DATABASE_URL', 'postgres://postgres:postgres@127.0.0.1:5433/uth_library')
 parsed_db = urlparse(DATABASE_URL)
+is_local_db = parsed_db.hostname in ('127.0.0.1', 'localhost', None)
+
+db_options = {}
+if 'sslmode=require' in DATABASE_URL or os.getenv('DB_SSL_REQUIRE', '').lower() in ('1', 'true'):
+    db_options['sslmode'] = 'require'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -84,8 +90,9 @@ DATABASES = {
         'USER': parsed_db.username or 'postgres',
         'PASSWORD': parsed_db.password or '',
         'HOST': parsed_db.hostname or '127.0.0.1',
-        'PORT': str(parsed_db.port or 5433),
+        'PORT': str(parsed_db.port or (5433 if is_local_db else 5432)),
         'CONN_MAX_AGE': 60,
+        'OPTIONS': db_options,
     }
 }
 
@@ -141,6 +148,9 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOW_CREDENTIALS = True
 cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', 'https://localhost:5173,https://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost')
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins.split(',') if origin.strip()]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https:\/\/.*\.vercel\.app$",
+]
 
 # JWT Settings
 JWT_SECRET = os.getenv('JWT_SECRET', 'insecure-jwt-secret-replace-in-env-file')

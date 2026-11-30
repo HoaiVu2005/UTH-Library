@@ -55,7 +55,7 @@ export const getRefreshToken = (): string | null => {
 };
 
 export const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '/api/v1',
   withCredentials: true, // Send HttpOnly cookie for refresh token
   headers: {
     'Content-Type': 'application/json',
