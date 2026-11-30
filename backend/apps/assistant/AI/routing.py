@@ -2,8 +2,6 @@ import re
 
 # Phân loại ý định để ưu tiên câu hỏi thư viện và giữ chat thường tự nhiên.
 
-from .language import contains_any_phrase, normalize_vietnamese_text
-
 CASUAL_CHAT_INDICATORS = [
     "alo", "chào", "hi", "hello", "hê lô", "hey", "ê", "ơi", "có đó không", "có đó hem",
     "có đó ko", "còn đó không", "còn đó ko", "bạn ơi", "uthie ơi", "ad ơi", "admin ơi",
@@ -14,44 +12,30 @@ CASUAL_CHAT_INDICATORS = [
     "cho mình hỏi xíu", "cho hỏi xíu", "hỏi tí", "hỏi xíu"
 ]
 
-BORROWING_GUIDANCE_INDICATORS = (
-    'cách mượn',
-    'hướng dẫn mượn',
-    'thủ tục mượn',
-    'mượn như thế nào',
-    'mượn sách như thế nào',
-    'mượn sách thế nào',
-    'quy trình mượn',
-    'mượn sách làm sao',
-    'làm sao mượn sách',
-)
-
-
-def is_borrowing_guidance_query(user_message: str) -> bool:
-    """Nhận diện câu hỏi xin hướng dẫn, không phải yêu cầu đặt một cuốn cụ thể."""
-    return contains_any_phrase(user_message, BORROWING_GUIDANCE_INDICATORS)
-
 def is_pure_casual_message(user_message: str) -> bool:
     """Kiểm tra xem tin nhắn có phải là câu chào hỏi, cảm ơn, xã giao thuần túy hay không."""
-    msg_lower = normalize_vietnamese_text(user_message)
+    msg_lower = user_message.strip().lower()
+    
+    # 1. Nếu chứa từ khóa sách/tài liệu hoặc từ khóa nghiệp vụ/chính sách thì KHÔNG phải xã giao
     book_keywords = [
         "sách", "giáo trình", "tài liệu", "đầu sách", "cuốn", "mượn", "đọc", "mượn sách",
         "chờ nhận sách", "tìm", "đề xuất", "gợi ý", "khoa học", "kỹ thuật", "lập trình", "chuyên ngành"
     ]
-    if contains_any_phrase(msg_lower, book_keywords):
+    if any(k in msg_lower for k in book_keywords):
         return False
+
     policy_and_library_keywords = [
         "thẻ", "mã thẻ", "khóa thẻ", "bị khóa", "mở khóa", "mở thẻ", "làm thẻ", "cấp thẻ",
         "tiền", "phí", "lệ phí", "bao nhiêu", "nợ", "phạt", "hạn", "trễ", "quá hạn", "đáo hạn",
         "gia hạn", "trả sách", "hoàn trả", "no-show", "noshow", "quy định", "nội quy", "quy chế",
         "cơ sở", "địa chỉ", "ở đâu", "mấy giờ", "giờ mở", "giờ đóng", "quầy", "thủ thư",
     ]
-    if contains_any_phrase(msg_lower, policy_and_library_keywords):
+    if any(k in msg_lower for k in policy_and_library_keywords):
         return False
 
     # 2. Khớp chính xác theo ranh giới từ nguyên (word boundary) để tránh 'hi' khớp với 'nhiêu' hay 'ê' khớp với từ tiếng Việt
     return any(
-        re.search(rf'(?<!\w){re.escape(normalize_vietnamese_text(k))}(?!\w)', msg_lower)
+        re.search(rf'(?<!\w){re.escape(k)}(?!\w)', msg_lower)
         for k in CASUAL_CHAT_INDICATORS
     )
 
@@ -90,7 +74,8 @@ NON_BOOK_QUERY_INDICATORS = [
 
 def is_non_book_query(user_message: str) -> bool:
     """Xác định các câu hỏi về thông tin cá nhân, quy chế, giờ giấc, nợ phạt KHÔNG PHẢI là tìm kiếm tài liệu."""
-    return contains_any_phrase(user_message, NON_BOOK_QUERY_INDICATORS)
+    msg_lower = user_message.strip().lower()
+    return any(k in msg_lower for k in NON_BOOK_QUERY_INDICATORS)
 
 EXPLICIT_BOOK_SEARCH_INDICATORS = [
     "đề xuất sách", "gợi ý sách", "tìm sách", "tra cứu sách", "giới thiệu sách",
@@ -118,7 +103,8 @@ ADMIN_STATS_KEYWORDS = [
 def is_admin_query(user_role: str, user_message: str) -> bool:
     if user_role != 'admin':
         return False
-    return contains_any_phrase(user_message, ADMIN_STATS_KEYWORDS)
+    msg_lower = user_message.strip().lower()
+    return any(k in msg_lower for k in ADMIN_STATS_KEYWORDS)
 
 STRONG_BOOK_SEARCH_PREFIXES = [
     "tìm sách", "tra cứu sách", "đề xuất sách", "gợi ý sách", "giới thiệu sách",
@@ -130,52 +116,47 @@ STRONG_BOOK_SEARCH_PREFIXES = [
 ]
 
 def is_book_query_intent(user_message: str, history: list = None) -> bool:
-    msg_lower = normalize_vietnamese_text(user_message)
+    msg_lower = user_message.strip().lower()
 
     # 1. Các câu chào hỏi, cảm ơn, nói chuyện xã giao thuần túy TUYỆT ĐỐI KHÔNG phải là tìm sách
     if is_pure_casual_message(user_message):
         return False
 
-    # Câu hỏi về cách/thủ tục mượn cần trả quy trình, không được tự chọn một
-    # kết quả catalog rồi biến thành yêu cầu đặt sách.
-    if is_borrowing_guidance_query(user_message):
-        return False
-
-    # 2. Các câu hỏi về tình trạng cá nhân (hạn nộp, đang mượn, nợ phạt), giờ giấc, cơ sở, quy định TUYỆT ĐỐI KHÔNG phải là tìm sách
+    # 2. Các câu hỏi về tình trạng cá nhân (hạn nộp, đang mượn, nợ phạt), giờ giấc, cơ sở, quy định thủ tục chung
     if is_non_book_query(user_message):
         return False
 
     # 3. Ưu tiên các câu có tiền tố hoặc mẫu tìm sách rõ ràng (kể cả câu ghép hoặc có từ thủ tục/quy chế)
-    if contains_any_phrase(msg_lower, STRONG_BOOK_SEARCH_PREFIXES):
+    if any(k in msg_lower for k in STRONG_BOOK_SEARCH_PREFIXES):
         return True
 
     # Khớp linh hoạt dạng "tìm [cho mình/em/tôi] sách/tài liệu" hoặc "sách [tên môn/chuyên ngành]"
-    if re.search(r'(?:gioi thieu|de xuat|goi y|tu van|tim|can|muon|xin|hoi)\s+.*?(?:sach|giao trinh|tai lieu|dau sach)', msg_lower):
+    if re.search(r'(?:giới thiệu|đề xuất|gợi ý|tư vấn|tìm|cần|muốn|xin|hỏi)\s+.*?(?:sách|giáo trình|tài liệu|đầu sách)', msg_lower):
         return True
-    if re.search(r'(?:sach|giao trinh|tai lieu)\s+.*?(?:ve|lien quan|thuoc|cho|cua|nganh|chuyen nganh|mon)', msg_lower):
+    if re.search(r'(?:sách|giáo trình|tài liệu)\s+.*?(?:về|liên quan|thuộc|cho|của|ngành|chuyên ngành|môn)', msg_lower):
         return True
-    if re.search(r'(?:trong\s+)?thu vien\s+(?:nay\s+)?co\s+(?:ko|khong|chua|san|cuon|sach)', msg_lower):
+    if re.search(r'(?:trong\s+)?thư viện\s+(?:này\s+)?có\s+(?:ko|không|chưa|sẵn|cuốn|sách)', msg_lower):
         return True
-    if re.search(r'(?:thu vien\s+)?co\s+(?:cuon|sach|tai lieu|giao trinh)\s+(?:nay|do|kia)?\s*(?:khong|ko|hong|chua)', msg_lower):
+    if re.search(r'(?:thư viện\s+)?có\s+(?:cuốn|sách|tài liệu|giáo trình)\s+(?:này|đó|kia)?\s*(?:không|ko|hông|chưa)', msg_lower):
         return True
-    if re.search(r'(?:sach|tai lieu|giao trinh)\s+(?:nao|o dau|dau)', msg_lower):
+    if re.search(r'(?:sách|tài liệu|giáo trình)\s+(?:nào|ở đâu|đâu)', msg_lower):
         return True
-    if re.search(r'(?:sach|giao trinh)\s+(?:python|react|java|cntt|it|logistics|kinh te|xay dung|co khi|dien|ai|mis)', msg_lower):
+    if re.search(r'(?:sách|giáo trình)\s+(?:python|react|java|cntt|it|logistics|kinh tế|xây dựng|cơ khí|điện|ai|mis)', msg_lower):
         return True
 
     # 4. Các câu có ý định đề xuất / tìm kiếm / giới thiệu tài liệu rõ ràng
-    if contains_any_phrase(msg_lower, EXPLICIT_BOOK_SEARCH_INDICATORS):
+    if any(k in msg_lower for k in EXPLICIT_BOOK_SEARCH_INDICATORS):
         return True
 
     # 5. Hỗ trợ câu hỏi nối tiếp trong ngữ cảnh đang tìm sách
     if history and not is_pure_casual_message(user_message):
         has_book_context_in_history = False
         for h in reversed(history[-4:]):
-            prev_text = normalize_vietnamese_text(h.get('text') or h.get('content') or '')
+            prev_text = (h.get('text') or h.get('content') or '').lower()
             if (
-                contains_any_phrase(prev_text, EXPLICIT_BOOK_SEARCH_INDICATORS)
-                or re.search(r'(?:gioi thieu|de xuat|goi y|tu van|tim|can|muon)\s+.*?(?:sach|giao trinh|tai lieu)', prev_text)
-                or contains_any_phrase(prev_text, ["sách", "giáo trình", "tài liệu", "đầu sách", "mis", "cntt", "it", "logistics"])
+                any(k in prev_text for k in EXPLICIT_BOOK_SEARCH_INDICATORS)
+                or re.search(r'(?:giới thiệu|đề xuất|gợi ý|tư vấn|tìm|cần|muốn)\s+.*?(?:sách|giáo trình|tài liệu)', prev_text)
+                or any(k in prev_text for k in ["sách", "giáo trình", "tài liệu", "đầu sách", "mis", "cntt", "it", "logistics"])
             ):
                 has_book_context_in_history = True
                 break
@@ -186,14 +167,14 @@ def is_book_query_intent(user_message: str, history: list = None) -> bool:
                 "thư viện có ko", "thư viện có không", "trong thư viện", "xem ở đâu", "tìm ở đâu",
                 "cuốn nào", "mã sách", "mã sách đâu", "ở kệ nào"
             ]
-            if contains_any_phrase(msg_lower, short_followups):
+            if any(sf in msg_lower for sf in short_followups):
                 return True
 
     return False
 
 def classify_chat_mode(user_message: str, is_admin: bool = False, history: list = None) -> str:
     """Route messages without letting library context hijack ordinary conversation."""
-    msg_lower = normalize_vietnamese_text(user_message)
+    msg_lower = user_message.strip().lower()
     if is_admin and is_admin_query('admin', user_message):
         return 'operations'
 
@@ -207,8 +188,8 @@ def classify_chat_mode(user_message: str, is_admin: bool = False, history: list 
     ]
     campus_anchor_keywords = ['cơ sở', 'uth', 'trường', 'võ oanh', 'tô ký', 'thủ đức']
     if (
-        contains_any_phrase(msg_lower, nearby_place_keywords)
-        and contains_any_phrase(msg_lower, campus_anchor_keywords)
+        any(keyword in msg_lower for keyword in nearby_place_keywords)
+        and any(keyword in msg_lower for keyword in campus_anchor_keywords)
     ):
         return 'campus_life'
 
@@ -224,9 +205,9 @@ def classify_chat_mode(user_message: str, is_admin: bool = False, history: list 
         'đặt trước', 'chờ nhận', 'hàng chờ', 'hủy đặt', 'hủy yêu cầu', 'hủy mượn', 'yêu cầu mượn', 'nhận sách', 'lấy sách',
     ]
     has_campus_query = (
-        contains_any_phrase(msg_lower, ['cơ sở', 'chi nhánh', 'trụ sở', 'địa chỉ', 'ở đâu'])
-        and contains_any_phrase(msg_lower, ['uth', 'trường', 'đại học', 'thư viện', 'mấy cơ sở', 'các cơ sở', 'cs1', 'cs2', 'cs3'])
+        any(k in msg_lower for k in ['cơ sở', 'chi nhánh', 'trụ sở', 'địa chỉ', 'ở đâu'])
+        and any(k in msg_lower for k in ['uth', 'trường', 'đại học', 'thư viện', 'mấy cơ sở', 'các cơ sở', 'cs1', 'cs2', 'cs3'])
     )
-    if is_book_query_intent(user_message, history=history) or is_non_book_query(user_message) or contains_any_phrase(msg_lower, library_context_keywords) or has_campus_query:
+    if is_book_query_intent(user_message, history=history) or is_non_book_query(user_message) or any(k in msg_lower for k in library_context_keywords) or has_campus_query:
         return 'library'
     return 'conversation'

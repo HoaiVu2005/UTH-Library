@@ -53,10 +53,9 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import uthieAvatarImg from '@/assets/uthie-avatar.jpg';
 import uthChatBackgroundImg from '@/assets/uth-chat-background.jpg';
-import { consumeFreshChatOnLogin, getChatStorageKey, prepareSessionsForStorage, resolveChatSessionReload } from './aiChatStorage';
+import { getChatStorageKey, prepareSessionsForStorage } from './aiChatStorage';
 import {
   getChatGreeting,
-  getWelcomeActions,
   getChatCanvasTone,
   getAdminMetricLabel,
   AI_CHAT_REQUEST_CONFIG,
@@ -396,18 +395,16 @@ export const AIChatWidget: React.FC = () => {
     fullName: user?.full_name,
     username: user?.username,
   });
-  const welcomeActions = getWelcomeActions(chatRole);
   const chatCanvasTone = getChatCanvasTone();
   const storageKey = getChatStorageKey(user);
 
-  const getInitialSessions = (key: string = storageKey, forceFresh?: boolean): ChatSession[] => {
-    let storedSessions: ChatSession[] = [];
+  const getInitialSessions = (key: string = storageKey): ChatSession[] => {
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          storedSessions = parsed;
+          return parsed;
         }
       }
     } catch (e) {
@@ -419,11 +416,7 @@ export const AIChatWidget: React.FC = () => {
       createdAt: Date.now(),
       messages: [createWelcomeMessage(isAdmin, isLecturer, user?.full_name || user?.username)],
     };
-    const shouldStartFresh = forceFresh ?? Boolean(user && consumeFreshChatOnLogin(user));
-    if (shouldStartFresh) {
-      return [defaultSession, ...storedSessions];
-    }
-    return storedSessions.length > 0 ? storedSessions : [defaultSession];
+    return [defaultSession];
   };
 
   const [sessions, setSessions] = useState<ChatSession[]>(getInitialSessions);
@@ -679,14 +672,13 @@ export const AIChatWidget: React.FC = () => {
   }, [sessions, storageKey]);
 
   useEffect(() => {
-    const reload = resolveChatSessionReload(activeStorageKeyRef.current, storageKey, user);
-    if (!reload.shouldReload) return;
-    const nextSessions = getInitialSessions(storageKey, reload.shouldStartFresh);
+    if (activeStorageKeyRef.current === storageKey) return;
+    const nextSessions = getInitialSessions(storageKey);
     activeStorageKeyRef.current = storageKey;
     setSessions(nextSessions);
     setCurrentSessionId(nextSessions[0].id);
     setLatestAdminStats(null);
-  }, [storageKey, user?.id, user?.role]);
+  }, [storageKey]);
 
   const currentSession = useMemo(() => {
     return sessions.find((s) => s.id === currentSessionId) || sessions[0];
@@ -2064,7 +2056,6 @@ export const AIChatWidget: React.FC = () => {
                 {!isMinimized && (
                   <button
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                    aria-label={isSidebarOpen ? 'Thu gọn lịch sử chat' : 'Mở lịch sử chat'}
                     className="p-1 hover:bg-white/15 hover:text-white rounded-lg transition-all active:scale-90"
                     title={isSidebarOpen ? 'Thu gọn lịch sử chat' : 'Mở lịch sử chat'}
                   >
@@ -2120,7 +2111,6 @@ export const AIChatWidget: React.FC = () => {
                     )}
                     <button
                       onClick={handleResetChat}
-                      aria-label="Làm mới phiên trò chuyện hiện tại"
                       className="p-1 hover:bg-white/15 hover:text-white rounded-lg transition-colors active:scale-90"
                       title="Làm mới phiên trò chuyện hiện tại"
                     >
@@ -2148,7 +2138,6 @@ export const AIChatWidget: React.FC = () => {
                     )}
                     <button
                       onClick={() => setIsFullscreen(!isFullscreen)}
-                      aria-label={isFullscreen ? 'Thu nhỏ bình thường' : 'Mở rộng toàn màn hình'}
                       className="p-1 hover:bg-white/15 hover:text-white rounded-lg transition-colors active:scale-90"
                       title={isFullscreen ? 'Thu nhỏ bình thường (Esc)' : 'Mở rộng toàn màn hình'}
                     >
@@ -2163,7 +2152,6 @@ export const AIChatWidget: React.FC = () => {
                     setIsMinimized(false);
                     if (isFullscreen) setIsFullscreen(false);
                   }}
-                  aria-label="Thu nhỏ về avatar"
                   className="p-1 hover:bg-white/15 hover:text-white rounded-lg transition-colors active:scale-90"
                   title="Thu nhỏ về avatar"
                 >
@@ -2174,7 +2162,6 @@ export const AIChatWidget: React.FC = () => {
                     setIsOpen(false);
                     setIsFullscreen(false);
                   }}
-                  aria-label="Đóng chat"
                   className="p-1 hover:bg-white/15 hover:text-white rounded-lg transition-colors active:scale-90"
                   title="Đóng chat"
                 >
@@ -2230,7 +2217,6 @@ export const AIChatWidget: React.FC = () => {
                             {sessions.length > 1 && (
                               <button
                                 onClick={(e) => handleDeleteSession(s.id, e)}
-                                aria-label="Xóa đoạn chat này"
                                 className="opacity-0 group-hover:opacity-100 p-1 hover:bg-rose-100 text-slate-400 hover:text-rose-600 rounded-md transition-all shrink-0"
                                 title="Xóa đoạn chat này"
                               >
@@ -2283,33 +2269,56 @@ export const AIChatWidget: React.FC = () => {
                           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-teal-200/80 shadow-sm ring-4 ring-teal-500/10 mb-5 bg-white">
                             <img src={uthieAvatarImg} alt="UTHie AI" className="w-full h-full object-cover" />
                           </div>
-                          <div className={`w-full max-w-xl rounded-2xl px-5 py-5 sm:px-8 sm:py-6 ${chatCanvasTone.welcomeSurfaceClass}`}>
-                            <h2 className="text-xl font-semibold tracking-tight text-[#14383D] sm:text-2xl">
+                          <div className={`max-w-2xl rounded-2xl px-5 sm:px-8 py-4 ${chatCanvasTone.welcomeSurfaceClass}`}>
+                            <h2 className="text-xl sm:text-3xl font-semibold text-[#14383D] tracking-tight">
                               {chatGreeting} {isAdmin ? 'Hôm nay cần xử lý nghiệp vụ nào?' : 'Bạn muốn bắt đầu từ đâu?'}
                             </h2>
-                            <p className="mx-auto mt-2 max-w-md text-xs font-medium leading-relaxed text-[#46666A] sm:text-sm">
+                            <p className="text-xs sm:text-sm text-[#46666A] max-w-lg mx-auto mt-2 leading-relaxed font-medium">
                               {isAdmin
                                 ? 'UTHie Copilot hỗ trợ theo dõi lưu thông, quá hạn, tồn kho và công nợ thư viện.'
                                 : isLecturer
                                   ? 'UTHie hỗ trợ tra cứu tài liệu nghiên cứu, sách đang mượn và chính sách dành cho giảng viên.'
                                   : 'UTHie hỗ trợ tìm giáo trình, tra cứu tài liệu và kiểm tra tình trạng mượn trả.'}
                             </p>
-                          </div>
-                          <div
-                            className="mt-3 flex w-full max-w-xl flex-wrap justify-center gap-2"
-                            aria-label={isAdmin ? 'Gợi ý nghiệp vụ cho thủ thư' : 'Gợi ý câu hỏi cho bạn đọc'}
-                          >
-                            {welcomeActions.map((action) => (
-                              <button
-                                key={action.prompt}
-                                type="button"
-                                onClick={() => handleSendMessage(action.prompt)}
-                                disabled={loading}
-                                className="min-h-10 rounded-xl border border-teal-200 bg-[#F7FCFB] px-3.5 py-2 text-left text-xs font-semibold leading-5 text-[#24565B] shadow-xs transition-colors hover:border-teal-400 hover:bg-white hover:text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E979D] disabled:cursor-not-allowed disabled:opacity-55 sm:text-[13px]"
-                              >
-                                {action.label}
-                              </button>
-                            ))}
+
+                            {/* Cụm câu hỏi nhanh gợi ý ban đầu (1-click) */}
+                            <div className="pt-4 mt-4 border-t border-teal-200/60 text-left">
+                              <p className="text-[11px] sm:text-xs font-semibold text-[#14383D] mb-2 flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                <span>Gợi ý câu hỏi phổ biến (Bấm để hỏi ngay):</span>
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {(isAdmin
+                                  ? [
+                                      'Danh sách sinh viên đang quá hạn và nợ phạt',
+                                      'Thống kê số lượng sách đang mượn toàn trường',
+                                      'Quy trình mở khóa thẻ cho sinh viên',
+                                    ]
+                                  : isLecturer
+                                    ? [
+                                        'Hạn mức mượn sách của giảng viên',
+                                        'Tìm tài liệu nghiên cứu chuyên ngành',
+                                        'Hướng dẫn đề xuất bổ sung giáo trình mới',
+                                      ]
+                                    : [
+                                        'Mượn sách tối đa bao nhiêu ngày?',
+                                        'Lệ phí cấp thẻ thư viện là bao nhiêu?',
+                                        'Quy định phí phạt trễ hạn như thế nào?',
+                                        'Khi nào thì tài khoản thư viện bị khóa?',
+                                      ]
+                                ).map((q, idx) => (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={() => handleSendMessage(q)}
+                                    className="text-xs bg-white hover:bg-teal-50 text-teal-950 border border-teal-200/90 hover:border-teal-500 px-3 py-1.5 rounded-xl transition-all shadow-2xs hover:shadow-xs active:scale-95 text-left font-medium cursor-pointer flex items-center gap-1.5 group"
+                                  >
+                                    <span className="text-teal-600 font-bold group-hover:translate-x-0.5 transition-transform">👉</span>
+                                    <span>{q}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       )}

@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api, setAccessToken, getAccessToken, setRefreshToken, getRefreshToken } from '@/lib/api';
-import { markFreshChatOnLogin } from '@/components/ui/aiChatStorage';
 
 export interface UserSummary {
   id: number;
@@ -177,9 +176,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       password: pwd,
     });
     const { access_token, refresh_token, user: loggedUser } = res.data.data;
-    if (typeof window !== 'undefined') {
-      markFreshChatOnLogin(loggedUser);
-    }
     setAccessToken(access_token);
     if (refresh_token) {
       setRefreshToken(refresh_token);

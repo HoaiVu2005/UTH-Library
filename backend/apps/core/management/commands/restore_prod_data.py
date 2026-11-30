@@ -31,7 +31,6 @@ from apps.assistant.models import (
     AssistantConversation,
     AssistantMessage,
     AssistantMemoryEntry,
-    AssistantIntentExample,
 )
 from apps.digital_library.models import (
     DigitalDocument,
@@ -98,7 +97,6 @@ class Command(BaseCommand):
                 AssistantMessage.objects.all().delete()
                 AssistantMemoryEntry.objects.all().delete()
                 AssistantConversation.objects.all().delete()
-                AssistantIntentExample.objects.all().delete()
                 AuditLog.objects.all().delete()
                 StudentRoster.objects.all().delete()
                 Category.objects.all().delete()
