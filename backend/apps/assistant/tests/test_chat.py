@@ -81,15 +81,23 @@ class ChatModeTests(APITestCase):
         })
 
     def test_database_intents_route_due_soon_and_staff_locked_user_phrases(self):
-        AssistantIntentExample.objects.create(
+        AssistantIntentExample.objects.update_or_create(
             role='any',
-            intent='due_soon_status',
-            utterance='Kiểm tra giúp tôi những sách đang mượn sắp đến hạn',
+            normalized_text='kiem tra giup toi nhung sach dang muon sap den han',
+            defaults={
+                'intent': 'due_soon_status',
+                'utterance': 'Kiểm tra giúp tôi những sách đang mượn sắp đến hạn',
+                'is_active': True,
+            },
         )
-        AssistantIntentExample.objects.create(
+        AssistantIntentExample.objects.update_or_create(
             role='admin',
-            intent='admin_locked_users',
-            utterance='Cho tôi danh sách bạn đọc đang bị khóa thẻ',
+            normalized_text='cho toi danh sach ban doc dang bi khoa the',
+            defaults={
+                'intent': 'admin_locked_users',
+                'utterance': 'Cho tôi danh sách bạn đọc đang bị khóa thẻ',
+                'is_active': True,
+            },
         )
 
         self.assertEqual(
