@@ -134,21 +134,60 @@ class Command(BaseCommand):
             except Exception as seq_err:
                 self.stdout.write(self.style.WARNING(f'Lưu ý về sequence: {seq_err}'))
 
-        # Đảm bảo mật khẩu các tài khoản demo
+        # Đảm bảo mật khẩu và trạng thái các tài khoản demo
         try:
             student = User.objects.filter(username='052205006506').first()
             if student:
                 student.set_password('lehoaivu')
-                student.save(update_fields=['password'])
+                student.failed_login_count = 0
+                student.login_locked_until = None
+                student.is_locked = False
+                student.is_active = True
+                student.save()
                 self.stdout.write(self.style.SUCCESS('✓ Đã đặt mật khẩu sinh viên 052205006506: lehoaivu'))
 
             admin_user = User.objects.filter(username='admin').first()
             if admin_user:
-                admin_user.set_password('Admin123')
-                admin_user.save(update_fields=['password'])
-                self.stdout.write(self.style.SUCCESS('✓ Đã đặt mật khẩu admin: Admin123'))
+                admin_user.set_password('AdminPassword123')
+                admin_user.failed_login_count = 0
+                admin_user.login_locked_until = None
+                admin_user.is_locked = False
+                admin_user.is_active = True
+                admin_user.is_staff = True
+                admin_user.is_superuser = True
+                admin_user.save()
+                self.stdout.write(self.style.SUCCESS('✓ Đã đặt mật khẩu admin: AdminPassword123'))
+
+            thuthu_user = User.objects.filter(username='thuthu').first()
+            if thuthu_user:
+                thuthu_user.set_password('Password123')
+                thuthu_user.failed_login_count = 0
+                thuthu_user.login_locked_until = None
+                thuthu_user.is_locked = False
+                thuthu_user.is_active = True
+                thuthu_user.is_staff = True
+                thuthu_user.save()
+                self.stdout.write(self.style.SUCCESS('✓ Đã đặt mật khẩu thuthu: Password123'))
+
+            # Đồng bộ BarcodeSequence cho toàn bộ Category dựa trên max barcode của Copy
+            from apps.catalog.models import BarcodeSequence, Category
+            for cat in Category.objects.all():
+                prefix = f"UTH-{cat.code}-"
+                max_num = 0
+                for bc in Copy.objects.filter(barcode__startswith=prefix).values_list('barcode', flat=True):
+                    try:
+                        n = int(bc.split('-')[-1])
+                        if n > max_num:
+                            max_num = n
+                    except (ValueError, IndexError):
+                        pass
+                BarcodeSequence.objects.update_or_create(
+                    category=cat,
+                    defaults={'last_value': max_num}
+                )
+            self.stdout.write(self.style.SUCCESS('✓ Đã đồng bộ BarcodeSequence cho các chuyên ngành!'))
         except Exception as pwd_err:
-            self.stdout.write(self.style.WARNING(f'Lưu ý mật khẩu: {pwd_err}'))
+            self.stdout.write(self.style.WARNING(f'Lưu ý mật khẩu & sequence: {pwd_err}'))
 
         # Thống kê sau khi nạp
         self.stdout.write(self.style.SUCCESS(

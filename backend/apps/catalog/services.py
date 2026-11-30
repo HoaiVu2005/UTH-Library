@@ -23,12 +23,24 @@ def generate_barcodes_for_category(category: Category, quantity: int) -> List[st
         return []
     
     with transaction.atomic():
-        seq, created = BarcodeSequence.objects.select_for_update().get_or_create(
+        seq, _ = BarcodeSequence.objects.select_for_update().get_or_create(
             category=category,
             defaults={'last_value': 0}
         )
-        start_val = seq.last_value
-        seq.last_value += quantity
+        # Scan max barcode number in existing copies to guarantee zero unique-constraint collisions
+        prefix = f"UTH-{category.code}-"
+        existing_max = 0
+        existing_barcodes = Copy.objects.filter(barcode__startswith=prefix).values_list('barcode', flat=True)
+        for b in existing_barcodes:
+            try:
+                num = int(b.split('-')[-1])
+                if num > existing_max:
+                    existing_max = num
+            except (ValueError, IndexError):
+                pass
+
+        start_val = max(seq.last_value, existing_max)
+        seq.last_value = start_val + quantity
         seq.save(update_fields=['last_value'])
 
     barcodes = [f"UTH-{category.code}-{val:06d}" for val in range(start_val + 1, start_val + quantity + 1)]

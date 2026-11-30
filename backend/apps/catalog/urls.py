@@ -52,13 +52,23 @@ urlpatterns = [
 
     # Books
     path('books/facets', BookFacetsView.as_view(), name='book-facets'),
+    path('books/facets/', BookFacetsView.as_view()),
     path('books', BookListView.as_view(), name='book-list'),
+    path('books/', BookListView.as_view(), name='book-list-slash'),
+    path('catalog/books', BookListView.as_view()),
+    path('catalog/books/', BookListView.as_view()),
     path('books/<int:pk>', BookDetailView.as_view(), name='book-detail'),
+    path('books/<int:pk>/', BookDetailView.as_view()),
     path('books/<int:pk>/related', RelatedBooksView.as_view(), name='book-related'),
+    path('books/<int:pk>/related/', RelatedBooksView.as_view()),
     path('books/<int:pk>/copies', BookCopiesView.as_view(), name='book-copies'),
+    path('books/<int:pk>/copies/', BookCopiesView.as_view()),
     path('books/create', BookAdminCreateView.as_view(), name='book-create'),
+    path('books/create/', BookAdminCreateView.as_view()),
     path('books/<int:pk>/edit', BookAdminUpdateDeleteView.as_view(), name='book-edit'),
+    path('books/<int:pk>/edit/', BookAdminUpdateDeleteView.as_view()),
     path('books/<int:pk>/cover', BookCoverUploadView.as_view(), name='book-cover-upload'),
+    path('books/<int:pk>/cover/', BookCoverUploadView.as_view()),
 
     # Copies
     path('copies', CopyAdminListView.as_view(), name='copy-list'),

@@ -110,7 +110,20 @@ class BookListView(APIView):
         return paginator.get_paginated_response(serializer.data)
 
     def post(self, request):
-        return BookAdminCreateView().post(request)
+        serializer = BookWriteSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        book = serializer.save()
+
+        log_action(
+            user=request.user,
+            action='CREATE_BOOK',
+            entity_type='Book',
+            entity_id=book.id,
+            detail={'title': book.title, 'isbn': book.isbn},
+            request=request
+        )
+
+        return Response({'data': BookDetailSerializer(book, context={'request': request}).data}, status=status.HTTP_201_CREATED)
 
 class BookFacetsView(APIView):
     permission_classes = [AllowAny]
@@ -170,7 +183,7 @@ class BookAdminCreateView(APIView):
     permission_classes = [IsAdminUserRole]
 
     def post(self, request):
-        serializer = BookWriteSerializer(data=request.data)
+        serializer = BookWriteSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         book = serializer.save()
 
@@ -183,7 +196,7 @@ class BookAdminCreateView(APIView):
             request=request
         )
 
-        return Response({'data': BookDetailSerializer(book).data}, status=status.HTTP_201_CREATED)
+        return Response({'data': BookDetailSerializer(book, context={'request': request}).data}, status=status.HTTP_201_CREATED)
 
 class BookAdminUpdateDeleteView(APIView):
     permission_classes = [IsAdminUserRole]

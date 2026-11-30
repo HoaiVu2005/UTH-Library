@@ -146,11 +146,26 @@ SPECTACULAR_SETTINGS = {
 
 # CORS Settings
 CORS_ALLOW_CREDENTIALS = True
-cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', 'https://localhost:5173,https://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost')
+cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', 'https://uth-library.vercel.app,https://localhost:5173,https://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost')
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins.split(',') if origin.strip()]
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https:\/\/.*\.vercel\.app$",
+    r"^http:\/\/localhost:\d+$",
+    r"^http:\/\/127\.0\.0\.1:\d+$",
 ]
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+APPEND_SLASH = False
 
 # JWT Settings
 JWT_SECRET = os.getenv('JWT_SECRET', 'insecure-jwt-secret-replace-in-env-file')
