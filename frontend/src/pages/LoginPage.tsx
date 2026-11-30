@@ -230,7 +230,7 @@ export const LoginPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => handleDemoFill('052205006506', 'Password123')}
+              onClick={() => handleDemoFill('052205006506', 'lehoaivu')}
               className="px-2.5 py-1 text-[11px] font-medium bg-slate-50 hover:bg-teal-50 hover:text-teal-700 border border-gray-200 rounded-md transition-colors cursor-pointer"
             >
               Sinh viên
