@@ -44,6 +44,8 @@ import {
   PanelRightClose,
   Compass,
   Lightbulb,
+  CreditCard,
+  Clock,
   GripHorizontal,
 } from 'lucide-react';
 import { api, formatApiError } from '@/lib/api';
@@ -2250,7 +2252,7 @@ export const AIChatWidget: React.FC = () => {
                   }`}
                 >
                   {/* Danh sách tin nhắn */}
-                  <div className="relative flex-1 overflow-hidden bg-[#0E979D]">
+                  <div className="relative flex-1 overflow-hidden bg-[#F8FAFC]">
                     <div
                       aria-hidden="true"
                       className={`${chatCanvasTone.backgroundLayerClass} pointer-events-none select-none`}
@@ -2263,58 +2265,164 @@ export const AIChatWidget: React.FC = () => {
                       className="relative z-10 h-full overflow-y-auto p-4 sm:p-6 ai-smooth-scroll ai-chat-scrollbar"
                     >
                       <div className={`${getConversationWidthClass(isFullscreen, isAdmin)} min-h-full space-y-5`}>
-                      {/* Màn hình bắt đầu tối giản, tập trung vào một hành động */}
+                      {/* Màn hình bắt đầu hiện đại, phân cấp thị giác sáng rõ */}
                       {messages.length <= 1 && (
-                        <div className="min-h-full flex flex-col items-center justify-center text-center animate-in fade-in duration-300 pb-8">
-                          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-teal-200/80 shadow-sm ring-4 ring-teal-500/10 mb-5 bg-white">
-                            <img src={uthieAvatarImg} alt="UTHie AI" className="w-full h-full object-cover" />
+                        <div className="min-h-full flex flex-col items-center justify-center text-center animate-in fade-in duration-300 py-6 sm:py-8">
+                          {/* Avatar mascot trung tâm với ambient ring */}
+                          <div className="relative mb-4 group cursor-pointer" onClick={() => handleSendMessage('Xin chào UTHie!')}>
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-teal-500/20 shadow-md ring-8 ring-teal-500/10 bg-white p-0.5 transition-transform group-hover:scale-105 duration-300">
+                              <img src={uthieAvatarImg} alt="UTHie AI" className="w-full h-full object-cover rounded-[14px]" />
+                            </div>
+                            <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white"></span>
+                            </span>
                           </div>
-                          <div className={`max-w-2xl rounded-2xl px-5 sm:px-8 py-4 ${chatCanvasTone.welcomeSurfaceClass}`}>
-                            <h2 className="text-xl sm:text-3xl font-semibold text-[#14383D] tracking-tight">
+
+                          {/* Khung Hero chính */}
+                          <div className={`w-full max-w-2xl rounded-3xl p-5 sm:p-8 ${chatCanvasTone.welcomeSurfaceClass} transition-all`}>
+                            <div className="flex items-center justify-center gap-2 mb-2.5">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200/80">
+                                <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                                <span>{isAdmin ? 'UTHie Copilot Nghiệp Vụ' : isLecturer ? 'UTHie Đồng Hành Giảng Viên' : 'Trợ Lý Thư Viện UTH'}</span>
+                              </span>
+                            </div>
+
+                            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#133E43] tracking-tight leading-tight">
                               {chatGreeting} {isAdmin ? 'Hôm nay cần xử lý nghiệp vụ nào?' : 'Bạn muốn bắt đầu từ đâu?'}
                             </h2>
-                            <p className="text-xs sm:text-sm text-[#46666A] max-w-lg mx-auto mt-2 leading-relaxed font-medium">
+                            <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto mt-2 leading-relaxed">
                               {isAdmin
-                                ? 'UTHie Copilot hỗ trợ theo dõi lưu thông, quá hạn, tồn kho và công nợ thư viện.'
+                                ? 'UTHie Copilot hỗ trợ theo dõi lưu thông, quá hạn, tồn kho và công nợ thư viện trong toàn trường.'
                                 : isLecturer
-                                  ? 'UTHie hỗ trợ tra cứu tài liệu nghiên cứu, sách đang mượn và chính sách dành cho giảng viên.'
-                                  : 'UTHie hỗ trợ tìm giáo trình, tra cứu tài liệu và kiểm tra tình trạng mượn trả.'}
+                                  ? 'UTHie hỗ trợ tra cứu tài liệu nghiên cứu, sách đang mượn và chính sách mượn 10 cuốn / 30 ngày cho giảng viên.'
+                                  : 'UTHie hỗ trợ tìm giáo trình, kiểm tra thời hạn mượn sách, giải đáp quy định và đồng hành cùng sinh viên UTH.'}
                             </p>
 
-                            {/* Cụm câu hỏi nhanh gợi ý ban đầu (1-click) */}
-                            <div className="pt-4 mt-4 border-t border-teal-200/60 text-left">
-                              <p className="text-[11px] sm:text-xs font-semibold text-[#14383D] mb-2 flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                                <span>Gợi ý câu hỏi phổ biến (Bấm để hỏi ngay):</span>
-                              </p>
-                              <div className="flex flex-wrap gap-2">
+                            {/* Cụm câu hỏi gợi ý dạng lưới thẻ 2x2 trực quan */}
+                            <div className="pt-5 mt-5 border-t border-slate-100 text-left">
+                              <div className="flex items-center justify-between mb-3 px-1">
+                                <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                  <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+                                  <span>Gợi ý câu hỏi phổ biến (Bấm để hỏi ngay):</span>
+                                </p>
+                                <span className="text-[11px] text-slate-400 hidden sm:inline">1-click hỏi đáp tức thì</span>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {(isAdmin
                                   ? [
-                                      'Danh sách sinh viên đang quá hạn và nợ phạt',
-                                      'Thống kê số lượng sách đang mượn toàn trường',
-                                      'Quy trình mở khóa thẻ cho sinh viên',
+                                      {
+                                        title: 'Sinh viên quá hạn & phạt',
+                                        prompt: 'Danh sách sinh viên đang quá hạn và nợ phạt',
+                                        desc: 'Truy vấn các trường hợp trễ hạn',
+                                        icon: <AlertTriangle className="w-4 h-4 text-rose-600" />,
+                                        bg: 'bg-rose-50 border-rose-100',
+                                      },
+                                      {
+                                        title: 'Thống kê mượn trả',
+                                        prompt: 'Thống kê số lượng sách đang mượn toàn trường',
+                                        desc: 'Số liệu lưu thông theo thời gian thực',
+                                        icon: <TrendingUp className="w-4 h-4 text-teal-600" />,
+                                        bg: 'bg-teal-50 border-teal-100',
+                                      },
+                                      {
+                                        title: 'Mở khóa tài khoản',
+                                        prompt: 'Quy trình mở khóa thẻ cho sinh viên',
+                                        desc: 'Điều kiện và thủ tục cấp lại quyền mượn',
+                                        icon: <Unlock className="w-4 h-4 text-sky-600" />,
+                                        bg: 'bg-sky-50 border-sky-100',
+                                      },
+                                      {
+                                        title: 'Kiểm kê kho & Thanh lý',
+                                        prompt: 'Quy trình thanh lý sách rách hỏng theo lô',
+                                        desc: 'Hướng dẫn lập biên bản xử lý hư hao',
+                                        icon: <Layers className="w-4 h-4 text-purple-600" />,
+                                        bg: 'bg-purple-50 border-purple-100',
+                                      },
                                     ]
                                   : isLecturer
                                     ? [
-                                        'Hạn mức mượn sách của giảng viên',
-                                        'Tìm tài liệu nghiên cứu chuyên ngành',
-                                        'Hướng dẫn đề xuất bổ sung giáo trình mới',
+                                        {
+                                          title: 'Chính sách Giảng viên',
+                                          prompt: 'Hạn mức mượn sách của giảng viên',
+                                          desc: 'Mượn tối đa 10 cuốn trong 30 ngày',
+                                          icon: <GraduationCap className="w-4 h-4 text-teal-600" />,
+                                          bg: 'bg-teal-50 border-teal-100',
+                                        },
+                                        {
+                                          title: 'Tài liệu nghiên cứu',
+                                          prompt: 'Tìm tài liệu nghiên cứu chuyên ngành',
+                                          desc: 'Tra cứu giáo trình, luận văn và kỷ yếu UTH',
+                                          icon: <BookOpen className="w-4 h-4 text-indigo-600" />,
+                                          bg: 'bg-indigo-50 border-indigo-100',
+                                        },
+                                        {
+                                          title: 'Đề xuất giáo trình mới',
+                                          prompt: 'Hướng dẫn đề xuất bổ sung giáo trình mới',
+                                          desc: 'Gửi yêu cầu mua bổ sung sách giảng dạy',
+                                          icon: <Plus className="w-4 h-4 text-emerald-600" />,
+                                          bg: 'bg-emerald-50 border-emerald-100',
+                                        },
+                                        {
+                                          title: 'Sách đang mượn',
+                                          prompt: 'Kiểm tra sách đang mượn sắp đến hạn',
+                                          desc: 'Thời hạn hoàn trả và gia hạn tài liệu',
+                                          icon: <Clock className="w-4 h-4 text-amber-600" />,
+                                          bg: 'bg-amber-50 border-amber-100',
+                                        },
                                       ]
                                     : [
-                                        'Mượn sách tối đa bao nhiêu ngày?',
-                                        'Lệ phí cấp thẻ thư viện là bao nhiêu?',
-                                        'Quy định phí phạt trễ hạn như thế nào?',
-                                        'Khi nào thì tài khoản thư viện bị khóa?',
+                                        {
+                                          title: 'Thời hạn mượn sách',
+                                          prompt: 'Mượn sách tối đa bao nhiêu ngày?',
+                                          desc: 'Quy định 14 ngày cho sinh viên và số lần gia hạn',
+                                          icon: <BookOpen className="w-4 h-4 text-teal-600" />,
+                                          bg: 'bg-teal-50/80 border-teal-100',
+                                        },
+                                        {
+                                          title: 'Lệ phí & Thẻ sinh viên',
+                                          prompt: 'Lệ phí cấp thẻ thư viện là bao nhiêu?',
+                                          desc: 'Tích hợp thẻ SV UTH, phí cấp mới và gia hạn thẻ',
+                                          icon: <CreditCard className="w-4 h-4 text-sky-600" />,
+                                          bg: 'bg-sky-50/80 border-sky-100',
+                                        },
+                                        {
+                                          title: 'Phí phạt quá hạn',
+                                          prompt: 'Quy định phí phạt trễ hạn như thế nào?',
+                                          desc: '2.000đ/ngày/cuốn và thanh toán quét mã QR VietQR',
+                                          icon: <DollarSign className="w-4 h-4 text-amber-600" />,
+                                          bg: 'bg-amber-50/80 border-amber-100',
+                                        },
+                                        {
+                                          title: 'Quy chế khóa thẻ',
+                                          prompt: 'Khi nào thì tài khoản thư viện bị khóa?',
+                                          desc: 'Điều kiện trễ hạn quá 30 ngày hoặc quá nợ',
+                                          icon: <ShieldAlert className="w-4 h-4 text-rose-600" />,
+                                          bg: 'bg-rose-50/80 border-rose-100',
+                                        },
                                       ]
-                                ).map((q, idx) => (
+                                ).map((item, idx) => (
                                   <button
                                     key={idx}
                                     type="button"
-                                    onClick={() => handleSendMessage(q)}
-                                    className="text-xs bg-white hover:bg-teal-50 text-teal-950 border border-teal-200/90 hover:border-teal-500 px-3 py-1.5 rounded-xl transition-all shadow-2xs hover:shadow-xs active:scale-95 text-left font-medium cursor-pointer flex items-center gap-1.5 group"
+                                    onClick={() => handleSendMessage(item.prompt)}
+                                    className="p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-teal-50/50 border border-slate-200/90 hover:border-teal-400 shadow-2xs hover:shadow-md transition-all duration-200 text-left flex items-center gap-3 group active:scale-[0.98] cursor-pointer"
                                   >
-                                    <span className="text-teal-600 font-bold group-hover:translate-x-0.5 transition-transform">👉</span>
-                                    <span>{q}</span>
+                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${item.bg}`}>
+                                      {item.icon}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center justify-between gap-1">
+                                        <span className="text-xs sm:text-[13px] font-bold text-slate-800 group-hover:text-teal-900 transition-colors">
+                                          {item.title}
+                                        </span>
+                                        <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-teal-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                                      </div>
+                                      <p className="text-[11px] text-slate-500 truncate mt-0.5 group-hover:text-slate-600">
+                                        {item.prompt}
+                                      </p>
+                                    </div>
                                   </button>
                                 ))}
                               </div>
@@ -2663,28 +2771,36 @@ export const AIChatWidget: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Ô nhập luôn ghim ở đáy, kể cả khi bắt đầu đoạn chat mới */}
+                  {/* Ô nhập luôn ghim ở đáy, thiết kế thanh lịch & chuẩn khả dụng */}
                   {shouldRenderDockedComposer(messages.length) && (
-                    <div className="p-3 sm:p-4 bg-[#DCEFED] border-t border-teal-300/80 shadow-xs shrink-0">
-                      <div className={`${getConversationWidthClass(isFullscreen, isAdmin)} flex items-center gap-2.5`}>
-                        <input
-                          ref={inputRef}
-                          type="text"
-                          value={inputMessage}
-                          onChange={(e) => setInputMessage(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          placeholder={isAdmin ? 'Nhập nghiệp vụ cần kiểm tra...' : messages.length <= 1 ? 'Hỏi UTHie bất kỳ điều gì...' : 'Hỏi tiếp UTHie...'}
-                          disabled={loading}
-                          className="flex-1 text-xs sm:text-[14px] bg-[#F7FCFB] hover:bg-white focus:bg-white text-[#183B3F] placeholder-[#6B898C] px-4 py-3 rounded-2xl border border-teal-200 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-inner"
-                        />
-                        <button
-                          onClick={() => handleSendMessage()}
-                          disabled={!inputMessage.trim() || loading}
-                          aria-label="Gửi câu hỏi"
-                          className="w-11 h-11 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-95 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all shadow-sm shrink-0"
-                        >
-                          <Send className="w-5 h-5" />
-                        </button>
+                    <div className="p-3 sm:p-4 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-sm shrink-0">
+                      <div className={`${getConversationWidthClass(isFullscreen, isAdmin)} flex flex-col gap-1.5`}>
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex-1 relative flex items-center bg-slate-50 hover:bg-white focus-within:bg-white rounded-2xl border border-slate-200/90 focus-within:border-teal-600 focus-within:ring-3 focus-within:ring-teal-500/15 transition-all shadow-inner">
+                            <input
+                              ref={inputRef}
+                              type="text"
+                              value={inputMessage}
+                              onChange={(e) => setInputMessage(e.target.value)}
+                              onKeyDown={handleKeyDown}
+                              placeholder={isAdmin ? 'Nhập nghiệp vụ cần kiểm tra...' : messages.length <= 1 ? 'Hỏi UTHie bất kỳ điều gì...' : 'Hỏi tiếp UTHie...'}
+                              disabled={loading}
+                              className="w-full text-xs sm:text-[14px] bg-transparent text-slate-800 placeholder-slate-400 px-4 py-3 focus:outline-none"
+                            />
+                          </div>
+                          <button
+                            onClick={() => handleSendMessage()}
+                            disabled={!inputMessage.trim() || loading}
+                            aria-label="Gửi câu hỏi"
+                            className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#006F70] to-[#008B8B] hover:from-[#005B5C] hover:to-[#007677] active:scale-95 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white flex items-center justify-center transition-all shadow-sm hover:shadow-md shrink-0 cursor-pointer"
+                          >
+                            <Send className="w-5 h-5" />
+                          </button>
+                        </div>
+                        <div className="hidden sm:flex items-center justify-between text-[11px] text-slate-400 px-1 font-medium">
+                          <span>💡 Nhấn <strong>Enter</strong> để gửi câu hỏi, <strong>Shift + Enter</strong> để xuống dòng</span>
+                          <span>UTHie hỗ trợ tra cứu tự động 24/7</span>
+                        </div>
                       </div>
                     </div>
                   )}

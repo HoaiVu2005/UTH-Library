@@ -124,10 +124,10 @@ export function getHistorySessionTone(isActive: boolean): string {
 
 export function getChatCanvasTone(): ChatCanvasTone {
   return {
-    backgroundLayerClass: 'absolute inset-0 bg-cover bg-center opacity-90',
-    tintLayerClass: 'absolute inset-0 bg-gradient-to-br from-[#063F46]/10 via-transparent to-[#032F36]/15 pointer-events-none',
-    assistantMessageClass: 'bg-[#E6F4F3] text-[#183B3F] border border-teal-200 shadow-xs',
-    welcomeSurfaceClass: 'bg-[#E6F4F3] border border-teal-200 shadow-xs',
+    backgroundLayerClass: 'absolute inset-0 bg-cover bg-center opacity-10',
+    tintLayerClass: 'absolute inset-0 bg-gradient-to-b from-[#063F46]/5 via-transparent to-transparent pointer-events-none',
+    assistantMessageClass: 'bg-[#E6F4F3] text-[#183B3F] border border-teal-200/80 shadow-xs',
+    welcomeSurfaceClass: 'bg-white/95 border border-slate-200/80 shadow-lg',
     loadingSurfaceClass: 'bg-[#E6F4F3] border border-teal-200 shadow-xs',
   };
 }
