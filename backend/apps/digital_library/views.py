@@ -272,15 +272,18 @@ class DigitalDocumentCreateView(APIView):
 
             user = request.user
             auto_publish_raw = source_data.get('auto_publish', False)
+            is_admin = getattr(user, 'role', '') == 'admin'
             can_publish = getattr(user, 'role', '') in ('admin', 'librarian')
 
-            # Theo quy định v2.1: Tài liệu bản quyền bên thứ ba do Thủ thư tải lên bắt buộc phải lưu nháp/chờ duyệt, chỉ Trưởng thư viện mới được xuất bản
+            # Nghiệp vụ thực tế: Thủ thư được xuất bản trực tiếp học liệu nội bộ UTH / giáo trình / khóa luận;
+            # riêng tài liệu bản quyền bên thứ ba bắt buộc chờ Trưởng thư viện (Admin) phê duyệt.
             is_third_party = any(k in source_license.lower() for k in ['thứ ba', 'thu ba', 'third_party', 'third party', 'nxb ngoài', 'mua bản quyền'])
-            if is_third_party and getattr(user, 'role', '') != 'admin':
-                initial_status = DocumentStatus.PENDING_APPROVAL
+            want_publish = str(auto_publish_raw).lower() in ('true', '1')
+            if is_third_party and not is_admin:
+                initial_status = DocumentStatus.PENDING_APPROVAL if want_publish else DocumentStatus.DRAFT
                 auto_publish = False
             else:
-                auto_publish = str(auto_publish_raw).lower() in ('true', '1') and can_publish
+                auto_publish = want_publish and can_publish
                 initial_status = DocumentStatus.PUBLISHED if auto_publish else DocumentStatus.DRAFT
 
             doc = serializer.save(
@@ -441,10 +444,10 @@ class DigitalDocumentWorkflowActionView(APIView):
             ApprovalLog.objects.create(document=doc, actor=user, action='submit', note=note or 'Gửi Admin kiểm duyệt xuất bản')
 
         elif action == 'approve':
-            # Tài liệu bản quyền bên thứ 3 cần Admin phê duyệt; Tài liệu nội bộ UTH / OPAC thủ thư được duyệt trực tiếp
+            # Tài liệu đã nằm trong hàng đợi Chờ phê duyệt hoặc có bản quyền bên thứ ba: bắt buộc Admin (Trưởng thư viện) duyệt
             is_third_party = any(k in (doc.source_license or '').lower() for k in ['thứ ba', 'thu ba', 'third_party', 'third party', 'nxb ngoài', 'mua bản quyền'])
-            if is_third_party and not is_admin:
-                return Response({'code': 'ADMIN_ONLY', 'detail': 'Chỉ Quản trị viên (Admin) mới có quyền phê duyệt xuất bản tài liệu bản quyền bên thứ ba.'}, status=status.HTTP_403_FORBIDDEN)
+            if (doc.status == DocumentStatus.PENDING_APPROVAL or is_third_party) and not is_admin:
+                return Response({'code': 'ADMIN_ONLY', 'detail': 'Chỉ Quản trị viên (Trưởng thư viện) mới có quyền phê duyệt xuất bản học liệu chờ kiểm duyệt hoặc bản quyền bên thứ ba.'}, status=status.HTTP_403_FORBIDDEN)
             doc.status = DocumentStatus.PUBLISHED
             doc.approved_by = user
             doc.approved_at = timezone.now()

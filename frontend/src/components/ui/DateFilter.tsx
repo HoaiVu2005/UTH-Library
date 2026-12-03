@@ -40,10 +40,13 @@ export const DateFilter: React.FC<DateFilterProps> = ({
   };
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5 text-xs', className)}>
-      <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1 mr-1">
-        <Calendar className="w-3.5 h-3.5 text-gray-400" />
-        <span>Thời gian:</span>
+    <div className={cn('flex items-center gap-1 text-[11px] shrink-0 overflow-x-auto', className)}>
+      <span
+        className="text-[10.5px] font-semibold text-gray-500 uppercase tracking-wider inline-flex items-center gap-1 mr-0.5 shrink-0"
+        title="Lọc theo thời gian"
+      >
+        <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+        <span className="hidden 2xl:inline">Thời gian:</span>
       </span>
 
       {showAllOption && (
@@ -51,7 +54,7 @@ export const DateFilter: React.FC<DateFilterProps> = ({
           type="button"
           onClick={() => handlePreset('all')}
           className={cn(
-            'px-2.5 py-1 rounded-lg border font-medium transition-all shadow-2xs',
+            'h-7 px-2 rounded-md border font-medium transition-all shadow-2xs inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer',
             preset === 'all' && !customDate
               ? 'bg-teal-50 border-brand text-brand font-bold'
               : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300'
@@ -65,13 +68,13 @@ export const DateFilter: React.FC<DateFilterProps> = ({
         type="button"
         onClick={() => handlePreset('today')}
         className={cn(
-          'px-2.5 py-1 rounded-lg border font-medium transition-all flex items-center gap-1 shadow-2xs',
+          'h-7 px-2 rounded-md border font-medium transition-all inline-flex items-center gap-1 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer',
           preset === 'today'
             ? 'bg-rose-50 border-rose-300 text-rose-700 font-bold'
             : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300'
         )}
       >
-        <span className={cn('w-1.5 h-1.5 rounded-full', preset === 'today' ? 'bg-rose-500 animate-pulse' : 'bg-gray-400')} />
+        <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', preset === 'today' ? 'bg-rose-500 animate-pulse' : 'bg-gray-400')} />
         <span>Hôm nay</span>
       </button>
 
@@ -79,7 +82,7 @@ export const DateFilter: React.FC<DateFilterProps> = ({
         type="button"
         onClick={() => handlePreset('week')}
         className={cn(
-          'px-2.5 py-1 rounded-lg border font-medium transition-all shadow-2xs',
+          'h-7 px-2 rounded-md border font-medium transition-all shadow-2xs inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer',
           preset === 'week'
             ? 'bg-teal-50 border-brand text-brand font-bold'
             : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300'
@@ -92,7 +95,7 @@ export const DateFilter: React.FC<DateFilterProps> = ({
         type="button"
         onClick={() => handlePreset('month')}
         className={cn(
-          'px-2.5 py-1 rounded-lg border font-medium transition-all shadow-2xs',
+          'h-7 px-2 rounded-md border font-medium transition-all shadow-2xs inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer',
           preset === 'month'
             ? 'bg-teal-50 border-brand text-brand font-bold'
             : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300'
@@ -102,12 +105,12 @@ export const DateFilter: React.FC<DateFilterProps> = ({
       </button>
 
       {/* Specific Date Picker */}
-      <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg px-2 py-0.5 focus-within:border-brand shadow-2xs">
+      <div className="h-7 inline-flex items-center gap-1 bg-white border border-gray-200 rounded-md px-1.5 focus-within:border-brand shadow-2xs shrink-0">
         <input
           type="date"
           value={customDate || ''}
           onChange={handleCustomDateChange}
-          className="text-xs bg-transparent text-gray-700 outline-none cursor-pointer h-6"
+          className="text-[11px] bg-transparent text-gray-700 outline-none cursor-pointer h-full w-[114px]"
           title="Chọn ngày cụ thể"
         />
         {customDate && (

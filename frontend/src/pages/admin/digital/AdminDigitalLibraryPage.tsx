@@ -527,10 +527,10 @@ export const AdminDigitalLibraryPage: React.FC = () => {
                             <Eye className="w-4 h-4" />
                           </button>
 
-                          {/* Approval Queue Specific Actions */}
+                          {/* Approval Queue Specific Actions (Admin Only — Maker-Checker) */}
                           {doc.status === 'pending_approval' && (
-                            <>
-                              {isStaff && (
+                            isAdmin ? (
+                              <>
                                 <button
                                   type="button"
                                   onClick={() => handleQuickApprove(doc)}
@@ -540,17 +540,24 @@ export const AdminDigitalLibraryPage: React.FC = () => {
                                   <Check className="w-3.5 h-3.5" />
                                   <span>Duyệt</span>
                                 </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => openWorkflowAction(doc, 'reject')}
-                                className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] flex items-center gap-1 border border-rose-200 cursor-pointer"
-                                title="Từ chối phê duyệt"
+                                <button
+                                  type="button"
+                                  onClick={() => openWorkflowAction(doc, 'reject')}
+                                  className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] flex items-center gap-1 border border-rose-200 cursor-pointer"
+                                  title="Từ chối phê duyệt"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>Từ chối</span>
+                                </button>
+                              </>
+                            ) : (
+                              <span
+                                className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 font-semibold text-[11px] whitespace-nowrap"
+                                title="Tài liệu đang chờ Quản trị viên / Trưởng thư viện phê duyệt xuất bản"
                               >
-                                <X className="w-3.5 h-3.5" />
-                                <span>Từ chối</span>
-                              </button>
-                            </>
+                                Chờ Admin duyệt
+                              </span>
+                            )
                           )}
 
                           {/* Standard Catalog Actions */}

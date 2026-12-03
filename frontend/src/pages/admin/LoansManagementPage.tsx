@@ -325,20 +325,20 @@ export const LoansManagementPage: React.FC = () => {
       {/* Filter and Search Bar */}
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
-          {/* Segmented Filter Tabs & Date Filter */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+          {/* Filter Pill Tabs & Date Filter */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
               <button
                 type="button"
                 onClick={() => handleTabChange('all')}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   activeTab === 'all'
-                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold'
+                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
                 )}
               >
-                <Layers className="w-3.5 h-3.5" />
+                <Layers className="w-3 h-3 text-slate-500 shrink-0" />
                 <span>Tất cả ({counts.total})</span>
               </button>
 
@@ -346,13 +346,13 @@ export const LoansManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => handleTabChange('active')}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   activeTab === 'active'
-                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs font-bold'
+                    : 'bg-blue-50/60 text-blue-700 border-blue-200/80 hover:bg-blue-100/70'
                 )}
               >
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3 h-3 text-blue-600 shrink-0" />
                 <span>Đang mượn ({counts.active})</span>
               </button>
 
@@ -360,13 +360,13 @@ export const LoansManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => handleTabChange('overdue')}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   activeTab === 'overdue'
-                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    ? 'bg-red-50 text-red-700 border-red-300 shadow-2xs font-bold'
+                    : 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70'
                 )}
               >
-                <AlertTriangle className="w-3.5 h-3.5" />
+                <AlertTriangle className="w-3 h-3 text-red-600 shrink-0" />
                 <span>Sách quá hạn ({counts.overdue})</span>
               </button>
 
@@ -374,13 +374,13 @@ export const LoansManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => handleTabChange('returned')}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   activeTab === 'returned'
-                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold'
+                    : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
                 )}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                 <span>Đã trả ({counts.returned})</span>
               </button>
 
@@ -388,13 +388,13 @@ export const LoansManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => handleTabChange('lost')}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   activeTab === 'lost'
-                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs font-bold'
+                    : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
                 )}
               >
-                <XCircle className="w-3.5 h-3.5" />
+                <XCircle className="w-3 h-3 text-amber-600 shrink-0" />
                 <span>Báo mất ({counts.lost})</span>
               </button>
             </div>

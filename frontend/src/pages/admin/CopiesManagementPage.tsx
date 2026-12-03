@@ -607,17 +607,73 @@ export const CopiesManagementPage: React.FC = () => {
       {/* Filter and Search Bar */}
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
-          {/* Segmented Filter Tabs: Synchronized Segmented Pill Bar */}
+          {/* Filter Pill Tabs */}
           <div className="border-b border-gray-100 pb-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {[
-                { key: '', label: 'Tất cả', icon: Layers, count: counts.all },
-                { key: 'available', label: 'Sẵn sàng', icon: CheckCircle2, count: counts.available },
-                { key: 'borrowed', label: 'Đang mượn', icon: BookOpen, count: counts.borrowed },
-                { key: 'reserved', label: 'Chờ nhận sách', icon: Clock, count: counts.reserved },
-                { key: 'damaged', label: 'Hư hỏng', icon: AlertTriangle, count: counts.damaged },
-                { key: 'lost', label: 'Báo mất', icon: AlertTriangle, count: counts.lost },
-                { key: 'withdrawn', label: 'Đã thanh lý', icon: Trash2, count: counts.withdrawn },
+                {
+                  key: '',
+                  label: 'Tất cả',
+                  icon: Layers,
+                  count: counts.all,
+                  activeCls: 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80',
+                  iconCls: 'text-slate-500',
+                },
+                {
+                  key: 'available',
+                  label: 'Sẵn sàng',
+                  icon: CheckCircle2,
+                  count: counts.available,
+                  activeCls: 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70',
+                  iconCls: 'text-emerald-600',
+                },
+                {
+                  key: 'borrowed',
+                  label: 'Đang mượn',
+                  icon: BookOpen,
+                  count: counts.borrowed,
+                  activeCls: 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-blue-50/60 text-blue-700 border-blue-200/80 hover:bg-blue-100/70',
+                  iconCls: 'text-blue-600',
+                },
+                {
+                  key: 'reserved',
+                  label: 'Chờ nhận sách',
+                  icon: Clock,
+                  count: counts.reserved,
+                  activeCls: 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70',
+                  iconCls: 'text-amber-600',
+                },
+                {
+                  key: 'damaged',
+                  label: 'Hư hỏng',
+                  icon: AlertTriangle,
+                  count: counts.damaged,
+                  activeCls: 'bg-orange-50 text-orange-800 border-orange-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-orange-50/60 text-orange-700 border-orange-200/80 hover:bg-orange-100/70',
+                  iconCls: 'text-orange-600',
+                },
+                {
+                  key: 'lost',
+                  label: 'Báo mất',
+                  icon: AlertTriangle,
+                  count: counts.lost,
+                  activeCls: 'bg-red-50 text-red-700 border-red-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70',
+                  iconCls: 'text-red-600',
+                },
+                {
+                  key: 'withdrawn',
+                  label: 'Đã thanh lý',
+                  icon: Trash2,
+                  count: counts.withdrawn,
+                  activeCls: 'bg-purple-50 text-purple-800 border-purple-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-purple-50/60 text-purple-700 border-purple-200/80 hover:bg-purple-100/70',
+                  iconCls: 'text-purple-600',
+                },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = statusFilter === tab.key;
@@ -630,13 +686,11 @@ export const CopiesManagementPage: React.FC = () => {
                       setPage(1);
                     }}
                     className={cn(
-                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
-                      isActive
-                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                      'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
+                      isActive ? tab.activeCls : tab.inactiveCls
                     )}
                   >
-                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
+                    <Icon className={cn('w-3 h-3 shrink-0', tab.iconCls)} />
                     <span>{tab.label} ({tab.count})</span>
                   </button>
                 );

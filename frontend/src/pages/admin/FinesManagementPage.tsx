@@ -107,8 +107,8 @@ export const FinesManagementPage: React.FC = () => {
       f.type === 'overdue'
         ? 'Phạt trễ hạn trả tài liệu'
         : f.type === 'damage'
-        ? `Bồi thường hư hại tài liệu (${f.damage_level || 'Hư hỏng'})`
-        : 'Bồi thường làm mất tài liệu';
+          ? `Bồi thường hư hại tài liệu (${f.damage_level || 'Hư hỏng'})`
+          : 'Bồi thường làm mất tài liệu';
 
     const data: ReceiptData = {
       receipt_code: `BL-PHAT-${String(f.id).padStart(6, '0')}`,
@@ -307,15 +307,55 @@ export const FinesManagementPage: React.FC = () => {
       {/* Filter and Search Bar */}
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
-          {/* Segmented Filter Tabs & Date Filter */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+          {/* Filter Pill Tabs & Date Filter */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
               {[
-                { key: '', label: 'Tất cả', icon: Layers, count: counts.all },
-                { key: 'unpaid', label: 'Chưa thanh toán', icon: AlertCircle, count: counts.unpaid },
-                { key: 'partial', label: 'Nộp một phần', icon: Clock, count: counts.partial },
-                { key: 'paid', label: 'Đã thanh toán đủ', icon: CheckCircle2, count: counts.paid },
-                { key: 'waived', label: 'Được miễn giảm', icon: Sparkles, count: counts.waived },
+                {
+                  key: '',
+                  label: 'Tất cả',
+                  icon: Layers,
+                  count: counts.all,
+                  activeCls: 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80',
+                  iconCls: 'text-slate-500',
+                },
+                {
+                  key: 'unpaid',
+                  label: 'Chưa thanh toán',
+                  icon: AlertCircle,
+                  count: counts.unpaid,
+                  activeCls: 'bg-red-50 text-red-700 border-red-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70',
+                  iconCls: 'text-red-600',
+                },
+                {
+                  key: 'partial',
+                  label: 'Nộp một phần',
+                  icon: Clock,
+                  count: counts.partial,
+                  activeCls: 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70',
+                  iconCls: 'text-amber-600',
+                },
+                {
+                  key: 'paid',
+                  label: 'Đã thanh toán đủ',
+                  icon: CheckCircle2,
+                  count: counts.paid,
+                  activeCls: 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70',
+                  iconCls: 'text-emerald-600',
+                },
+                {
+                  key: 'waived',
+                  label: 'Được miễn giảm',
+                  icon: Sparkles,
+                  count: counts.waived,
+                  activeCls: 'bg-purple-50 text-purple-800 border-purple-300 shadow-2xs font-bold',
+                  inactiveCls: 'bg-purple-50/60 text-purple-700 border-purple-200/80 hover:bg-purple-100/70',
+                  iconCls: 'text-purple-600',
+                },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = statusFilter === tab.key;
@@ -328,13 +368,11 @@ export const FinesManagementPage: React.FC = () => {
                       setPage(1);
                     }}
                     className={cn(
-                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
-                      isActive
-                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                      'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
+                      isActive ? tab.activeCls : tab.inactiveCls
                     )}
                   >
-                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
+                    <Icon className={cn('w-3 h-3 shrink-0', tab.iconCls)} />
                     <span>{tab.label} ({tab.count})</span>
                   </button>
                 );
@@ -505,8 +543,8 @@ export const FinesManagementPage: React.FC = () => {
                               roleAbbr === 'GV'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                 : roleAbbr === 'AD'
-                                ? 'bg-purple-50 text-purple-700 border-purple-300'
-                                : 'bg-blue-50 text-blue-700 border-blue-300'
+                                  ? 'bg-purple-50 text-purple-700 border-purple-300'
+                                  : 'bg-blue-50 text-blue-700 border-blue-300'
                             )}
                             title={roleAbbr === 'GV' ? 'Giảng viên' : roleAbbr === 'AD' ? 'Quản trị viên' : 'Sinh viên'}
                           >
@@ -582,10 +620,10 @@ export const FinesManagementPage: React.FC = () => {
                             f.status === 'paid'
                               ? 'success'
                               : f.status === 'partial'
-                              ? 'warning'
-                              : f.status === 'waived'
-                              ? 'default'
-                              : 'danger'
+                                ? 'warning'
+                                : f.status === 'waived'
+                                  ? 'default'
+                                  : 'danger'
                           }
                           size="sm"
                           hasDot
@@ -594,10 +632,10 @@ export const FinesManagementPage: React.FC = () => {
                           {f.status === 'paid'
                             ? 'Đã nộp đủ'
                             : f.status === 'partial'
-                            ? 'Nộp một phần'
-                            : f.status === 'waived'
-                            ? 'Được miễn'
-                            : 'Chưa nộp'}
+                              ? 'Nộp một phần'
+                              : f.status === 'waived'
+                                ? 'Được miễn'
+                                : 'Chưa nộp'}
                         </Badge>
                       </TableCell>
 
@@ -623,13 +661,13 @@ export const FinesManagementPage: React.FC = () => {
                               },
                               ...(f.paid_amount > 0
                                 ? [
-                                    {
-                                      label: 'In biên lai thu tiền',
-                                      icon: <Printer className="w-3.5 h-3.5" />,
-                                      variant: 'default' as const,
-                                      onClick: () => handleOpenReceipt(f),
-                                    },
-                                  ]
+                                  {
+                                    label: 'In biên lai thu tiền',
+                                    icon: <Printer className="w-3.5 h-3.5" />,
+                                    variant: 'default' as const,
+                                    onClick: () => handleOpenReceipt(f),
+                                  },
+                                ]
                                 : []),
                               {
                                 label: 'Miễn giảm khoản phạt',
@@ -811,8 +849,8 @@ export const FinesManagementPage: React.FC = () => {
           qrTarget?.type === 'overdue'
             ? 'Quá hạn trả tài liệu'
             : qrTarget?.type === 'damage'
-            ? 'Hư hỏng tài liệu'
-            : 'Làm mất tài liệu'
+              ? 'Hư hỏng tài liệu'
+              : 'Làm mất tài liệu'
         }
         bookTitle={qrTarget?.book_title}
         patronCardCode={qrTarget?.patron_card_code || ''}

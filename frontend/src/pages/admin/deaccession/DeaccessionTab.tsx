@@ -159,9 +159,9 @@ export const DeaccessionTab: React.FC = () => {
       {/* Filter and Search Bar */}
       <Card className="shadow-xs border-gray-200/80">
         <CardContent className="p-4 space-y-3">
-          {/* Segmented Status Filter Tabs: Synchronized Segmented Pill Bar */}
+          {/* Status Filter Pill Tabs */}
           <div className="border-b border-gray-100 pb-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
+            <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
               <button
                 type="button"
                 onClick={() => {
@@ -169,13 +169,13 @@ export const DeaccessionTab: React.FC = () => {
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   statusFilter === ''
-                    ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                    ? 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold'
+                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80'
                 )}
               >
-                <Layers className="w-3.5 h-3.5" />
+                <Layers className="w-3 h-3 text-slate-500 shrink-0" />
                 <span>Tất cả</span>
               </button>
 
@@ -186,13 +186,13 @@ export const DeaccessionTab: React.FC = () => {
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   statusFilter === 'draft'
-                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
-                    : 'text-amber-700 hover:text-amber-800 hover:bg-amber-50/80'
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs font-bold'
+                    : 'bg-amber-50/60 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
                 )}
               >
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3 h-3 text-amber-600 shrink-0" />
                 <span>Dự thảo</span>
               </button>
 
@@ -203,13 +203,13 @@ export const DeaccessionTab: React.FC = () => {
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   statusFilter === 'approved'
-                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                    : 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold'
+                    : 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
                 )}
               >
-                <CheckCircle className="w-3.5 h-3.5" />
+                <CheckCircle className="w-3 h-3 text-emerald-600 shrink-0" />
                 <span>Đã phê duyệt</span>
               </button>
 
@@ -220,13 +220,13 @@ export const DeaccessionTab: React.FC = () => {
                   setPage(1);
                 }}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
+                  'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
                   statusFilter === 'cancelled'
-                    ? 'bg-slate-700 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-800 hover:bg-slate-200/60'
+                    ? 'bg-red-50 text-red-700 border-red-300 shadow-2xs font-bold'
+                    : 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70'
                 )}
               >
-                <XCircle className="w-3.5 h-3.5" />
+                <XCircle className="w-3 h-3 text-red-600 shrink-0" />
                 <span>Đã hủy</span>
               </button>
             </div>

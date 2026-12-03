@@ -157,6 +157,11 @@ export const CreateEditDocumentModal: React.FC<CreateEditDocumentModalProps> = (
 
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isThirdPartyLicense = (license: string) =>
+    ['thứ ba', 'thu ba', 'third_party', 'third party', 'nxb ngoài', 'mua bản quyền'].some((k) =>
+      license.toLowerCase().includes(k)
+    );
+  const needsAdminApproval = !isAdmin && isThirdPartyLicense(formData.source_license);
   const [activeTab, setActiveTab] = useState<'info' | 'file' | 'policy'>('info');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [coverImagePreview, setCoverImagePreview] = useState<string | null>(null);
@@ -346,8 +351,8 @@ export const CreateEditDocumentModal: React.FC<CreateEditDocumentModalProps> = (
         payload.append('change_log', formData.change_log);
       }
 
-      // Quyền Admin: cho phép xuất bản ngay (auto_publish = true)
-      if (isAdmin && sendToApproval) {
+      // Thủ thư xuất bản trực tiếp học liệu nội bộ UTH; riêng bản quyền bên thứ ba cần Admin duyệt
+      if (sendToApproval && !needsAdminApproval) {
         payload.append('auto_publish', 'true');
       } else {
         payload.append('auto_publish', 'false');
@@ -360,8 +365,18 @@ export const CreateEditDocumentModal: React.FC<CreateEditDocumentModalProps> = (
         await api.patch(`/digital-library/documents/${documentToEdit.id}/update`, payload, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
+        if (sendToApproval && documentToEdit.status === 'draft' && !needsAdminApproval) {
+          try {
+            await api.post(`/digital-library/documents/${documentToEdit.id}/workflow`, {
+              action: 'approve',
+              note: 'Xuất bản trực tiếp học liệu số từ bản nháp',
+            });
+          } catch {
+            // ignore if already published
+          }
+        }
         toast.success(
-          isAdmin && sendToApproval
+          sendToApproval && !needsAdminApproval
             ? 'Đã cập nhật và xuất bản học liệu số thành công.'
             : 'Đã cập nhật thông tin học liệu số thành công.'
         );
@@ -378,22 +393,23 @@ export const CreateEditDocumentModal: React.FC<CreateEditDocumentModalProps> = (
         });
         targetDocId = res.data?.data?.id || res.data?.id;
         toast.success(
-          isAdmin && sendToApproval
+          sendToApproval && !needsAdminApproval
             ? 'Đã tiếp nhận và xuất bản trực tiếp học liệu số lên Thư viện số UTH.'
+            : needsAdminApproval && sendToApproval
+            ? 'Tài liệu bản quyền bên thứ ba đã được gửi Admin phê duyệt.'
             : 'Đã lưu bản nháp học liệu số thành công.'
         );
       }
 
-      // Nếu là Thủ thư (không phải admin) và chọn Gửi duyệt ngay -> chuyển sang Pending Approval
-      if (!isAdmin && sendToApproval && targetDocId) {
+      // Chỉ tài liệu bản quyền bên thứ ba do Thủ thư tải lên mới chuyển sang Chờ Admin phê duyệt
+      if (needsAdminApproval && sendToApproval && targetDocId) {
         try {
           await api.post(`/digital-library/documents/${targetDocId}/workflow`, {
             action: 'submit',
-            note: 'Gửi yêu cầu kiểm duyệt xuất bản lên Admin Thư viện UTH',
+            note: 'Tài liệu bản quyền bên thứ ba — gửi Trưởng thư viện kiểm duyệt xuất bản',
           });
-          toast.success('Đã chuyển tài liệu sang trạng thái Chờ duyệt (Pending Approval).');
         } catch {
-          // ignore workflow submit error if already submitted
+          // ignore workflow submit error if already pending
         }
       }
 
@@ -1091,9 +1107,9 @@ export const CreateEditDocumentModal: React.FC<CreateEditDocumentModalProps> = (
               <span>
                 {submitting
                   ? 'Đang xử lý...'
-                  : isAdmin
-                  ? 'Xuất bản ngay'
-                  : 'Gửi Admin phê duyệt ngay'}
+                  : needsAdminApproval
+                  ? 'Gửi Admin duyệt (Bản quyền bên thứ 3)'
+                  : 'Xuất bản ngay'}
               </span>
             </Button>
           </div>

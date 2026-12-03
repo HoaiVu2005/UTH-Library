@@ -1077,51 +1077,94 @@ export const UsersManagementPage: React.FC = () => {
 
         <CardContent className="p-4 space-y-3">
 
-          {/* Segmented Filter Tabs: Synchronized Modern Pill Bar */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/90">
-              {[
-                { key: 'all', label: 'Tất cả bạn đọc', icon: Users },
-                { key: 'student', label: 'Sinh viên', icon: GraduationCap },
-                { key: 'lecturer', label: 'Giảng viên', icon: User },
-                ...(isAdmin ? [
-                  { key: 'librarian', label: 'Thủ thư', icon: Shield },
-                  { key: 'admin', label: 'Quản trị viên', icon: ShieldAlert },
-                ] : []),
-                { key: 'locked', label: 'Đang bị khóa', icon: Lock },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = tab.key === 'locked' ? lockedFilter === 'true' : (lockedFilter !== 'true' && (roleFilter === tab.key || (tab.key === 'all' && roleFilter === '')));
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => {
-                      setPage(1);
-                      if (tab.key === 'all') {
-                        setRoleFilter('');
-                        setLockedFilter('');
-                      } else if (tab.key === 'locked') {
-                        setRoleFilter('');
-                        setLockedFilter('true');
-                      } else {
-                        setRoleFilter(tab.key);
-                        setLockedFilter('');
-                      }
-                    }}
-                    className={cn(
-                      'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap',
-                      isActive
-                        ? 'bg-[#008B8B] text-white shadow-2xs font-bold'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-                    )}
-                  >
-                    <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-500')} />
-                    <span>{tab.label} ({counts[tab.key] ?? 0})</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Filter Pill Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-gray-100 pb-3">
+            {[
+              {
+                key: 'all',
+                label: 'Tất cả bạn đọc',
+                icon: Users,
+                activeCls: 'bg-slate-100 text-slate-800 border-slate-300 shadow-2xs font-bold',
+                inactiveCls: 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-slate-100/80',
+                iconCls: 'text-slate-500',
+              },
+              {
+                key: 'student',
+                label: 'Sinh viên',
+                icon: GraduationCap,
+                activeCls: 'bg-teal-50 text-teal-800 border-teal-300 shadow-2xs font-bold',
+                inactiveCls: 'bg-teal-50/50 text-teal-700 border-teal-200/80 hover:bg-teal-100/70',
+                iconCls: 'text-teal-600',
+              },
+              {
+                key: 'lecturer',
+                label: 'Giảng viên',
+                icon: User,
+                activeCls: 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs font-bold',
+                inactiveCls: 'bg-emerald-50/60 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70',
+                iconCls: 'text-emerald-600',
+              },
+              ...(isAdmin
+                ? [
+                    {
+                      key: 'librarian',
+                      label: 'Thủ thư',
+                      icon: Shield,
+                      activeCls: 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs font-bold',
+                      inactiveCls: 'bg-blue-50/60 text-blue-700 border-blue-200/80 hover:bg-blue-100/70',
+                      iconCls: 'text-blue-600',
+                    },
+                    {
+                      key: 'admin',
+                      label: 'Quản trị viên',
+                      icon: ShieldAlert,
+                      activeCls: 'bg-purple-50 text-purple-800 border-purple-300 shadow-2xs font-bold',
+                      inactiveCls: 'bg-purple-50/60 text-purple-700 border-purple-200/80 hover:bg-purple-100/70',
+                      iconCls: 'text-purple-600',
+                    },
+                  ]
+                : []),
+              {
+                key: 'locked',
+                label: 'Đang bị khóa',
+                icon: Lock,
+                activeCls: 'bg-red-50 text-red-700 border-red-300 shadow-2xs font-bold',
+                inactiveCls: 'bg-red-50/60 text-red-600 border-red-200/80 hover:bg-red-100/70',
+                iconCls: 'text-red-600',
+              },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive =
+                tab.key === 'locked'
+                  ? lockedFilter === 'true'
+                  : lockedFilter !== 'true' && (roleFilter === tab.key || (tab.key === 'all' && roleFilter === ''));
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    if (tab.key === 'all') {
+                      setRoleFilter('');
+                      setLockedFilter('');
+                    } else if (tab.key === 'locked') {
+                      setRoleFilter('');
+                      setLockedFilter('true');
+                    } else {
+                      setRoleFilter(tab.key);
+                      setLockedFilter('');
+                    }
+                  }}
+                  className={cn(
+                    'h-7 px-2.5 text-[11px] font-semibold rounded-full border transition-all duration-150 inline-flex items-center gap-1 cursor-pointer select-none whitespace-nowrap shrink-0',
+                    isActive ? tab.activeCls : tab.inactiveCls
+                  )}
+                >
+                  <Icon className={cn('w-3 h-3 shrink-0', tab.iconCls)} />
+                  <span>{tab.label} ({counts[tab.key] ?? 0})</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Search Controls & Pagination Limit */}
